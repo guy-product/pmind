@@ -1,0 +1,9 @@
+scripts/jobs/README.md: path: logs/jobs.jsonl # written by the runner at run time
+skills/brain-audit/SKILL.md: path: * # sample archive move
+skills/*/examples.md: path: * # sample output paths
+skills/prototype/SKILL.md: path: knowledge/product/prototypes.md # created on first run
+rules/linking.md: path: * # samples of link forms
+mods/context/README.md: path: .pm-brain/install.json # written in the brain by scripts/install.py at install time
+rules/INDEX.md: path: local/folders.md
+rules/local-folders.md: path: local/folders.md
+rules/no-company.md: path: local/folders.md
