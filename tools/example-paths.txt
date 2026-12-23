@@ -1,0 +1,46 @@
+# Made-up first folders that tools/publish.sh lets through in a drive path (D:\x, D:/x, /d/x).
+# One per line, matched in any case. Add an example root here only when it is made up; a real
+# folder of the publisher's never goes here. A one-letter root also passes with no drive (/x/a.md),
+# except c to h: /d/a.md is always read as drive D. Users and home are handled in publish.sh: the
+# folder under them must be a stand-in name (you, me, user, username, name, runner, <...>).
+x
+y
+a
+b
+f
+h
+one
+tmp
+temp
+...
+<brain>
+repos
+brain
+brains
+work
+code
+eng
+cc
+path
+logs
+tools
+somewhere
+profiles
+filed
+sync
+apps
+private
+pmind
+program
+programdata
+windows
+documents
+out
+npm
+save-check-test
+usr
+cfg
+repo
+Git
+i
+o
