@@ -4,6 +4,9 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- The gate reads a command after PowerShell `param(...)`, after a `\n` in `$'...'`, and a folder after `find -L`. A yes for one write ends with your next prompt, even when that write never ran (gate 0.2.9)
+  - Step: `py -3 core/scripts/mod_versions.py --fix`
+- Skill tests: a run records its task version, and is not judged on another one. A run may read back its own long tool output, and `$USERPROFILE` counts as your home folder
 - auto-title saves a lowercase session name that opens on a code or color word ("API cleanup"), and a comment that repeats only the last line of the one before (0.2.4)
 - save-check keeps the unchanged-version warning for your prompt; a helper agent's prompt used it up (0.1.6)
   - Step: `py -3 core/scripts/mod_versions.py --fix`
