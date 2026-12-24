@@ -29,7 +29,7 @@ claude
 
 On Windows in PowerShell, run the deploy line as `& "$env:ProgramFiles\Git\bin\bash.exe" brain/core/scripts/deploy.sh`: `bash` is not on the PowerShell path. In Git Bash the lines above work as they are.
 
-Install takes under a minute. Then type `/start`: about 25 short questions, one at a time, about 4 minutes; skip any you like. After that, paste a call or a doc and say "ingest this".
+Install takes under a minute. Then type `/start`: about 25 short questions, one at a time, about 4 minutes; skip any you like.
 
 Or tell Claude Code: "install pmind from https://github.com/guy-product/pmind using its brain/docs/install.md".
 
