@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- `/deslop` writes the em dash of a range as "to" (Monday to Friday, 9 to 5), not as a comma
 - The de-slop fact check catches a changed version (`v2.1` to `v2.2`) and a lost or added minus sign (`-5%` to `5%`); "fell 5%" still counts as `-5%`
 - The lock on scoring files reads a here-doc on its own, so "write a note, then run the self-test" passes in a skill run; writing a scoring file through one is still blocked
 - `/catchup` keeps to its three lines: the calls block is one line, and uncommitted files are a count
