@@ -4,6 +4,11 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- `/new-window` writes a prompt for another Claude window: goal, files, limits, push rule and what to report
+- `/start` and `/ingest` commit the files they wrote, and never push. A `/save` in a later session left them out of git
+- `/start` runs the self-test with the new `--quick`, which leaves out the engine's unit tests: seconds, not about two minutes
+- A choice a source shows was already made by the person who decides it is filed as `decided`, with who and when, and no sign-off question
+- A number with an unsigned definition stays in a draft you review, with its source, date and caveat. It is still not broadcast as a KPI
 - `/deslop` writes the em dash of a range as "to" (Monday to Friday, 9 to 5), not as a comma
 - The de-slop fact check catches a changed version (`v2.1` to `v2.2`) and a lost or added minus sign (`-5%` to `5%`); "fell 5%" still counts as `-5%`
 - The lock on scoring files reads a here-doc on its own, so "write a note, then run the self-test" passes in a skill run; writing a scoring file through one is still blocked
