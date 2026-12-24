@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- Startup no longer counts new commits or names a `git pull` when upstream's history was rewritten and shares no commit with the brain, since git refuses that pull. It says so and points to `core/scripts/upgrade.py`
 - `/save` writes "the owner" in the handoff note, the waiting list and the commit message, never a name the session's own messages and files do not use
 - The automatic de-slop hook never holds a chat reply, only a file that leaves Claude. It skips test folders, and asking for PRD tests no longer counts as asking for a PRD
 - `/stress` starts with a file half the size. Agent briefs are in `briefs.md` and notes per type in `types/`. The rules are the same
