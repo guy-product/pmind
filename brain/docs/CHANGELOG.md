@@ -4,6 +4,10 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- The lock on scoring files counts only the brain's own commands and skills as a skill run. `/loop`, `/model` and other built-in commands no longer block an edit to an eval, a check or a hook
+- The automatic de-slop hook holds the same file content once a session, so a background notice does not hold it again. `gh pr create` inside a file being written or a quoted string no longer counts as a send
+- The correction check no longer reads a pasted block as your words (context 0.4.5, reply-check 0.2.6)
+  - Step: `py -3 core/scripts/mod_versions.py --fix`
 - Startup no longer counts new commits or names a `git pull` when upstream's history was rewritten and shares no commit with the brain, since git refuses that pull. It says so and points to `core/scripts/upgrade.py`
 - `/save` writes "the owner" in the handoff note, the waiting list and the commit message, never a name the session's own messages and files do not use
 - The automatic de-slop hook never holds a chat reply, only a file that leaves Claude. It skips test folders, and asking for PRD tests no longer counts as asking for a PRD
