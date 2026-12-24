@@ -561,6 +561,20 @@ class HookTest(unittest.TestCase):
         t = self.transcript(self.user("<command-name>/stress</command-name>"), self.user("<command-name>/model</command-name>"))
         self.assertIn("/stress", run(self.pre("Write", ti, t))[2])
 
+    def test_lock_judges_a_heredoc_on_its_own(self):
+        t = self.transcript(self.user("<command-name>/save</command-name>"))
+        st = "bash core/scripts/selftest.sh"
+        for cmd, want in (
+                (f"cat > notes/a.md <<'EOF'\nit's a note\nEOF\n{st}", 0),
+                (f"cat >> knowledge/a.md <<EOF\nx\nEOF\n{st} | tail -3", 0),
+                ("cat > core/evals/x/rubric.json <<EOF\n{}\nEOF", 2),
+                ("py - <<'EOF'\nopen('core/evals/x/rubric.json', 'w')\nEOF", 2),
+                ("cd core/evals/x\ncat > rubric.json <<EOF\n{}\nEOF", 2),
+                ("F=core/evals/x/rubric.json\ncat > $F <<EOF\n{}\nEOF", 2),
+                ("for f in core/evals/x/*; do\ncat > $f <<EOF\n{}\nEOF\ndone", 2),
+                ("cat > a.md <<EOF\nx\nEOF\nrm core/evals/x/rubric.json", 2)):
+            self.assertEqual(run(self.pre("Bash", {"command": cmd}, t))[0], want, cmd)
+
     def test_lock_allows_reads_other_files_and_the_owners_own_work(self):
         cmd = self.user("<command-name>/save</command-name>")
         skill = {"type": "assistant", "message": {"content": [

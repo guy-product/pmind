@@ -4,6 +4,8 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- The lock on scoring files reads a here-doc on its own, so "write a note, then run the self-test" passes in a skill run; writing a scoring file through one is still blocked
+- `/catchup` keeps to its three lines: the calls block is one line, and uncommitted files are a count
 - The lock on scoring files counts only the brain's own commands and skills as a skill run. `/loop`, `/model` and other built-in commands no longer block an edit to an eval, a check or a hook
 - The automatic de-slop hook holds the same file content once a session, so a background notice does not hold it again. `gh pr create` inside a file being written or a quoted string no longer counts as a send
 - The correction check no longer reads a pasted block as your words (context 0.4.5, reply-check 0.2.6)
