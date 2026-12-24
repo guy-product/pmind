@@ -4,6 +4,9 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- auto-title saves a lowercase session name that opens on a code or color word ("API cleanup"), and a comment that repeats only the last line of the one before (0.2.4)
+- save-check keeps the unchanged-version warning for your prompt; a helper agent's prompt used it up (0.1.6)
+  - Step: `py -3 core/scripts/mod_versions.py --fix`
 - `/new-window` writes a prompt for another Claude window: goal, files, limits, push rule and what to report
 - `/start` and `/ingest` commit the files they wrote, and never push. A `/save` in a later session left them out of git
 - `/start` runs the self-test with the new `--quick`, which leaves out the engine's unit tests: seconds, not about two minutes
