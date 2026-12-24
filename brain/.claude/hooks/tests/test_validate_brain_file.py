@@ -545,6 +545,22 @@ class HookTest(unittest.TestCase):
             self.assertIn("[lock-hook] Denied", err)
             self.assertIn("/ingest", err)
 
+    def test_lock_counts_only_the_brains_own_commands_and_skills(self):
+        ti = {"file_path": str(self.b / "core/evals/x/tasks.json"), "content": "{}"}
+        def skill(name):
+            return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": name}}]}}
+        for name in ("loop", "model", "effort", "clear", "code-review", "../x"):
+            t = self.transcript(self.user("fix the evals"), self.user(f"<command-name>/{name}</command-name>"))
+            self.assertEqual(run(self.pre("Write", ti, t))[0], 0, name)
+            t = self.transcript(self.user("fix the evals"), skill(name))
+            self.assertEqual(run(self.pre("Write", ti, t))[0], 0, name)
+        for name in ("stress", "save", "pmind:stress"):
+            t = self.transcript(self.user("fix the evals"), skill(name))
+            self.assertIn("skill run", run(self.pre("Write", ti, t))[2], name)
+        # A built-in command in the middle of a skill run does not lift the lock.
+        t = self.transcript(self.user("<command-name>/stress</command-name>"), self.user("<command-name>/model</command-name>"))
+        self.assertIn("/stress", run(self.pre("Write", ti, t))[2])
+
     def test_lock_allows_reads_other_files_and_the_owners_own_work(self):
         cmd = self.user("<command-name>/save</command-name>")
         skill = {"type": "assistant", "message": {"content": [
