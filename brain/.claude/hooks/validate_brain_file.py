@@ -479,6 +479,9 @@ COMMAND_RE = re.compile(r"<command-name>/?([^<\s]+)</command-name>")
 # ---------- lock: does a Bash command write to a scoring file, or only read or run one ----------
 
 SHELL_TOKEN_RE = re.compile(r"""(?P<sep>\|\|?|&&|;|\n|(?<![<>])&(?![>\d])|[()])|(?P<word>(?:\\\n|\\.|"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'|;&()\\]|(?<=[<>])&|&(?=[>\d]))+)|(?P<bad>["'\\])""", re.S)
+HEREDOC_RE = re.compile(r"^[^\n]*?<<-?[ \t]*(?P<q>['\"]?)(?P<tag>\w+)(?P=q)[^\n]*\n.*?(?:^\t*(?P=tag)[ \t]*$\n?|\Z)", re.S | re.M)
+# A folder, a variable or a loop that holds a scoring file: a heredoc after it can write there by another name.
+NAMES_LOCKED_RE = re.compile(r"(?:\b(?:cd|pushd|for|while|read)\b[^\n;|&]*|\w=\S*)(?:" + LOCKED_RE.pattern + ")")
 ASSIGN_RE = re.compile(r"^\w+=")
 LEAD_WORDS = {"do", "then", "else", "{", "!", "if", "time", "sudo", "command", "env"}
 PATH_WRITERS = {"tee", "rm", "mv", "truncate", "cp", "dd"}
@@ -489,7 +492,11 @@ def bash_writes_locked(cmd):
     scoring file. Anything this does not read for certain counts as a write to the one the command names."""
     if REDIRECT_RE.search(cmd):
         return True
-    if "<<" in cmd:
+    # A heredoc is judged on its own: its first line and its text name no scoring file, and nothing before it
+    # points at one. The rest is read as usual, so "write a note, then run the self-test" passes.
+    parts = []
+    whole, cmd = cmd, HEREDOC_RE.sub(lambda m: parts.append(m.group(0)) or "", cmd)
+    if "<<" in cmd or any(LOCKED_RE.search(x) for x in parts) or (parts and NAMES_LOCKED_RE.search(whole)):
         return True
     segments = [[]]
     for m in SHELL_TOKEN_RE.finditer(cmd):
