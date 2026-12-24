@@ -261,7 +261,7 @@ def upstream_notice(brain, offline, fetches=None):
             if not n:
                 return None
             # Exit 1: no common commit, as after upstream's history was rewritten. The count is then every
-            # commit upstream has, and git pull refuses to merge.
+            # commit upstream has, and git refuses to merge the two.
             if git(brain, "merge-base", "HEAD", ref)[0] == 1:
                 return ("upstream shares no history with this brain (it was rewritten), so its commits can't be "
                         "counted and a pull is refused. Tell the owner in one line; core/scripts/upgrade.py "
