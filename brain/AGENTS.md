@@ -40,7 +40,7 @@ Every rule has one line here; longer text sits in `core/rules/` and `.claude/rul
 
 ## Where to start
 
-Open [`INDEX.md`](./INDEX.md) first, whatever the task. Anything that ranks, plans or reviews work also reads [`knowledge/strategy.md`](./knowledge/strategy.md), where the strategy is kept.
+Open [`INDEX.md`](./INDEX.md) when a lookup needs it. Anything that ranks, plans or reviews work also reads [`knowledge/strategy.md`](./knowledge/strategy.md), where the strategy is kept.
 
 - Local folders: search the brain, then the folders in `local/folders.md`, read in place and never committed: [`core/rules/local-folders.md`](./core/rules/local-folders.md)
 
@@ -64,7 +64,7 @@ Claude Code runs all of this on its own. In Codex, Cursor, Copilot, Gemini CLI o
 ## Loading limits
 
 - Open single files, not whole folders, unless the owner asks for a folder
-- A usual task needs `INDEX.md`, the one feature or decision file it is about, and only the files that file links to for the task
+- A usual task needs the one feature or decision file it is about, and only the files that file links to for the task; `INDEX.md` when a lookup needs it
 - Short on room: keep the feature in hand first, the strategy second
 
 ## Look before you ask

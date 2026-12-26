@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import contextlib, io, json, pathlib, re, shutil, sys, tempfile, unittest
+import contextlib, io, json, pathlib, random, re, shutil, sys, tempfile, unittest
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -324,6 +324,48 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(B.combine({"winner": "A"}, {"winner": "A"}), {"winner": "A", "agree": True})
         self.assertEqual(B.combine({"winner": "A"}, {"winner": "B"}), {"winner": "tie", "agree": False})
 
+    def test_one_won_pair_and_two_ties_is_a_tied_task(self):
+        def w(*xs):
+            return B.task_winner([{"winner": x} for x in xs])
+        self.assertEqual(w("A", "tie", "tie"), "tie")
+        self.assertEqual(w("A", "tie"), "tie")
+        self.assertEqual(w("A", "B", "tie"), "tie")
+        self.assertEqual(w("A", "A", "tie"), "A")
+        self.assertEqual(w("B", "B", "A"), "B")
+        self.assertEqual(w("A"), "A")
+
+    def test_a_pair_that_passes_everything_is_a_tie(self):
+        def j(a, b):
+            return {"checks": [{"id": "C1", "A": "pass", "B": "pass"}, {"id": "C2", "A": a, "B": b}]}
+        self.assertTrue(B.all_pass([j("pass", "pass")] * 2))
+        self.assertFalse(B.all_pass([j("pass", "pass"), j("pass", "fail")]))
+        spec = {"version": 1}
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            for arm in "AB":
+                (d / arm).mkdir()
+                (d / arm / "output.md").write_text("x", encoding="utf-8")
+                (d / arm / "meta.json").write_text("{}", encoding="utf-8")
+            for b, want in (("pass", "tie"), ("fail", "A")):
+                with mock.patch.object(B, "judge_once", lambda *a: j("pass", b) | {"winner": "A"}):
+                    rec, problem = B.judge_pair(spec, {}, d, 1, random.Random(1))
+                self.assertIsNone(problem)
+                self.assertEqual((rec["winner"], rec["agree"]), (want, True))
+
+    def test_brain_files_reach_both_arms_and_a_missing_one_is_named(self):
+        spec = json.loads(json.dumps(B.load_tasks("save", 1)))
+        task = spec["tasks"][0]
+        task["setup"] = {"brain_files": {"task/voice/rules.md": "AGENTS.md"}}
+        with tempfile.TemporaryDirectory() as t:
+            for arm in "AB":
+                work = pathlib.Path(t) / arm
+                with mock.patch.object(B, "brain_files", lambda: []):
+                    B.setup_work(spec, task, arm, work)
+                self.assertEqual((work / "task" / "voice" / "rules.md").read_bytes(), (B.ROOT / "AGENTS.md").read_bytes())
+        self.assertEqual(B.validate(spec, B.TASKS / "save"), [])
+        task["setup"]["brain_files"]["task/x.md"] = "personal/no-such.md"
+        self.assertIn(f"{task['id']}: brain file personal/no-such.md missing", B.validate(spec, B.TASKS / "save"))
+
     def test_parse_judgment_rejects_missing_or_bad_checks(self):
         ok = json.dumps({"checks": [{"id": "C1", "X": "pass", "Y": "fail"}], "winner": "Y"})
         self.assertEqual(B.parse_judgment("text " + ok, ["C1"])["winner"], "Y")
@@ -506,7 +548,7 @@ class SamplesTest(unittest.TestCase):
             task = next(t for t in spec["tasks"] if t["prompt"] in stdin)
             x_is_a = stdin.index("output of arm A") < stdin.index("output of arm B")
             pair2 = "arm A2 end" in stdin
-            # Task 1: B wins pair 1, A wins pair 2 (task tie). Task 2: A wins pair 1, pair 2 a tie (task A).
+            # Task 1: B wins pair 1, A wins pair 2 (task tie). Task 2: A wins pair 1, pair 2 a tie (task tie).
             # Task 3: B wins both.
             if task["id"] == spec["tasks"][0]["id"]:
                 want = "A" if pair2 else "B"
@@ -521,10 +563,10 @@ class SamplesTest(unittest.TestCase):
             rc = B.cmd_judge("save", self.out, "2026-12-17", seed=1, samples=2)
         self.assertEqual(rc, 0, buf.getvalue())
         log = [json.loads(l) for l in (self.brain / B.LOG_REL).read_text("utf-8").splitlines()]
-        self.assertEqual([r.get("winner") for r in log[:3]], ["tie", "A", "B"])
-        self.assertEqual(log[0]["pairs"], ["B", "A"])
+        self.assertEqual([r.get("winner") for r in log[:3]], ["tie", "tie", "B"])
+        self.assertEqual([r["pairs"] for r in log[:2]], [["B", "A"], ["A", "tie"]])
         self.assertTrue((self.out / "runs" / "2026-12-17" / "save" / spec["tasks"][0]["id"] / "judge-2.json").is_file())
-        self.assertIn("| save | 2026-12-17 | 1 | 1 | 1 |", (self.brain / B.BOARD_REL).read_text("utf-8"))
+        self.assertIn("| save | 2026-12-17 | 0 | 2 | 1 |", (self.brain / B.BOARD_REL).read_text("utf-8"))
 
     def test_compare_names_new_and_old(self):
         spec = B.load_tasks("deslop")
@@ -879,7 +921,7 @@ class MarginTest(unittest.TestCase):
             task = next(t for t in spec["tasks"] if t["prompt"] in stdin)
             ids = ids_of[task["id"]]
             x_is_a = stdin.index("output of arm A") < stdin.index("output of arm B")
-            a, b = [3] * len(ids), [2] * len(ids)   # A all 3s, B all 2s: margin +10/3 per judgment
+            a, b = [3] * len(ids), [2] * len(ids)   # both pass every check: A leads by +10/3 and the tasks are ties
             return 0, graded("X" if x_is_a else "Y", ids, a if x_is_a else b, b if x_is_a else a), ""
 
         with mock.patch.object(B, "call", fake_call), mock.patch.object(B, "ROOT", self.brain), \
@@ -892,7 +934,7 @@ class MarginTest(unittest.TestCase):
         log = [json.loads(l) for l in (self.brain / B.LOG_REL).read_text("utf-8").splitlines()]
         self.assertEqual(log[0]["margin_n"], 4)
         self.assertEqual(log[-1]["margin"], 3.33)
-        self.assertIn("| save | 2026-12-17 | 3 | 0 | 0 | +3.3 (sd 0.0, n 12) |",
+        self.assertIn("| save | 2026-12-17 | 0 | 3 | 0 | +3.3 (sd 0.0, n 12) |",
                       (self.brain / B.BOARD_REL).read_text("utf-8"))
 
     def test_old_six_cell_board_still_reads(self):
@@ -939,7 +981,7 @@ class MarginTest(unittest.TestCase):
         self.assertEqual(runs, [(tid, "Last", 1, "main"), (tid, "Cur", 2, None), (tid, "Last", 2, "main")])
         summary = json.loads((self.out / "runs" / "2026-12-17" / "save" / "judge-Cur-Last-summary.json").read_text("utf-8"))
         want = round(10 / (3 * len(ids)), 2)
-        self.assertEqual((summary["margin"], summary["margin_n"], summary["won"]), (want, 4, 1))
+        self.assertEqual((summary["margin"], summary["margin_n"], summary["won"]), (want, 4, 0))   # both pass every check: a margin, no win
         self.assertEqual(summary["tasks"][0]["margins"], [want] * 4)
         self.assertFalse((self.brain / B.BOARD_REL).exists())
 

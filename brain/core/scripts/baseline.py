@@ -21,7 +21,7 @@ check on earlier tasks; --no-board judges without touching the board or the log.
 
 Samples: --sample K (run) writes arm folder A, B for K=1 and A2, B2 for K=2. judge --samples N judges
 each pair A<k> against B<k> in both orders (judge.json, judge-2.json, ...); the task's winner is the arm
-that won more pairs, else a tie.
+that won more than half of the pairs (2 of 3; one win and two ties is a tie), else a tie.
 
 Two brain arms (a change to the brain itself, such as a trimmed AGENTS.md): run --arm A --name NAME writes
 the arm to folder NAME (NAME2 for sample 2) instead of A; --agents-ref REF swaps AGENTS.md in the copy for the
@@ -64,6 +64,10 @@ only state it finds and no real open item leads it to the owner's real files. Fi
 where a file was left out. A run of such a set, either arm, whose tool calls name a real path outside its work folder
 fails its check (outside_paths): its answer may rest on files the test does not hold.
 
+"brain_files": {work path: brain path} in a task's setup copies a file of this brain into both arms' folders when the run is
+set up, for a check that grades against the owner's own texts or rules (a voice profile): the plain arm can read what it
+is graded on, and the text never gets a copy under core/evals/.
+
 "run_dates": ["YYYY-MM-DD", "YYYY-MM-DD"] is for a set whose right answers turn on the clock ("due today", "before Monday"):
 the first and last day they are right on. run refuses the set on any other day, since a correct brain would fail it.
 
@@ -89,7 +93,8 @@ assistant message, the tool calls, measured facts, changed files), meta.json.
 judge: a blind judge (claude -p, claude-opus-5-6, no tools, no settings) gets both outputs as X and Y in random
 order, the task and the rubric, and returns per-check pass or fail for each and a winner or tie, plus a
 0 to 3 grade per check per output (a pass is 2 or 3, a fail 0 or 1). It runs
-twice, the second time with the order swapped; a task where the two judgments disagree counts as a tie.
+twice, the second time with the order swapped; a pair where the two judgments disagree counts as a tie, and so
+does one where both arms pass every rubric check in both, whatever the judge prefers (2026-12-26).
 Then it unblinds, writes judge.json per task, appends to knowledge/org/baseline.jsonl and sets the skill's
 row in knowledge/org/baseline.md: date, won, tied, lost, verdict. The skill beats plain Claude when it
 wins a majority of its tasks (2 of 3, 3 of 4); else the verdict is "does not beat plain Claude", which the monthly prune
@@ -230,6 +235,9 @@ def validate(spec, folder):
         for src in fixture_sources(setup):
             if not fixture(folder / "fixtures", src).is_file():
                 out.append(f"{t.get('id')}: fixture {src} missing")
+        for src in (setup.get("brain_files") or {}).values():
+            if not (folder.parents[3] / src).is_file():   # folder is <brain>/core/evals/baseline/<skill>
+                out.append(f"{t.get('id')}: brain file {src} missing")
     return out
 
 
@@ -401,6 +409,9 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
         dest = dated(dest, run_date)
         (work / dest).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(fixture(fx, src), work / dest)
+    for dest, src in (setup.get("brain_files") or {}).items():
+        (work / dest).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / src, work / dest)
     if setup.get("git"):
         git(work, "init", "-q", "-b", "main")
         git(work, "add", "-A")
@@ -1002,6 +1013,11 @@ def combine(j1, j2):
     return {"winner": j1["winner"] if agree else "tie", "agree": agree}
 
 
+def all_pass(judgments):
+    """Both arms pass every rubric check in every judgment: nothing in the rubric tells them apart."""
+    return all(ch[arm] == "pass" for j in judgments for ch in j["checks"] for arm in "AB")
+
+
 def judge_once(spec, task, a_text, b_text, x_arm):
     x, y = (a_text, b_text) if x_arm == "A" else (b_text, a_text)
     prompt = judge_prompt(spec, task, x, y)
@@ -1083,7 +1099,7 @@ def judge_pair(spec, task, d, k, rng, arms=("A", "B")):
     except (RuntimeError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired) as e:
         return None, f"judge failed: {e}"
     c = combine(j1, j2)
-    rec = {"sample": k, "winner": c["winner"], "agree": c["agree"], "judgments": [j1, j2],
+    rec = {"sample": k, "winner": "tie" if all_pass([j1, j2]) else c["winner"], "agree": c["agree"], "judgments": [j1, j2],
            "passes": {arm: [sum(ch[arm] == "pass" for ch in j["checks"]) for j in (j1, j2)] for arm in "AB"}}
     if all(j.get("scores") for j in (j1, j2)):
         rec["scores"] = {arm: [j["scores"][arm] for j in (j1, j2)] for arm in "AB"}
@@ -1091,10 +1107,11 @@ def judge_pair(spec, task, d, k, rng, arms=("A", "B")):
 
 
 def task_winner(pairs):
-    """The arm that won more of the task's pairs, else a tie."""
-    a = sum(p["winner"] == "A" for p in pairs)
-    b = sum(p["winner"] == "B" for p in pairs)
-    return "A" if a > b else "B" if b > a else "tie"
+    """The arm that won more than half of the task's pairs, else a tie: one win and two ties is a tie."""
+    for arm in "AB":
+        if 2 * sum(p["winner"] == arm for p in pairs) > len(pairs):
+            return arm
+    return "tie"
 
 
 def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, version=None, board=True, arms=None):
@@ -1126,7 +1143,7 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
             (d / ("judge.json" if k == 1 else f"judge-{k}.json")).write_text(json.dumps(rec, indent=2), encoding="utf-8")
             pairs.append(rec)
             print(f"{skill}/{task['id']} pair {k}: {rec['winner']} "
-                  f"({'orders agree' if rec['agree'] else 'orders disagree: tie'}); "
+                  f"({'orders disagree: tie' if not rec['agree'] else 'both pass every check: tie' if all_pass(rec['judgments']) else 'orders agree'}); "
                   f"passes A {rec['passes']['A']} B {rec['passes']['B']}; margin {fmt_margin(rec)}")
         if len(pairs) != samples:
             continue
@@ -1177,7 +1194,7 @@ def judge_arms(skill, out_root, date, arms, only_task=None, seed=None, samples=1
             (d / (f"{stem}.json" if k == 1 else f"{stem}-{k}.json")).write_text(json.dumps(rec, indent=2), encoding="utf-8")
             pairs.append(rec)
             print(f"{skill}/{task['id']} pair {k}: {rec['winner']} "
-                  f"({'orders agree' if rec['agree'] else 'orders disagree: tie'}); "
+                  f"({'orders disagree: tie' if not rec['agree'] else 'both pass every check: tie' if all_pass(rec['judgments']) else 'orders agree'}); "
                   f"passes {p} {rec['passes'][p]} {q} {rec['passes'][q]}; margin {p} minus {q} {fmt_margin(rec)}")
         if len(pairs) != samples:
             continue
@@ -1289,7 +1306,7 @@ def tally(results):
 
 BOARD_HEAD = """# Skill baselines
 
-Generated by `core/scripts/baseline.py judge`. One row per skill: its last baseline run against plain Claude (core/evals/baseline/README.md). Won, tied and lost count tasks; a task where the two judge orders disagree is a tie. Margin: the brain's graded score minus plain Claude's, each 0 to 10 from the judge's 0 to 3 grade per rubric check, averaged over every judgment (both orders, all samples, all tasks), with its spread; "-" for a run judged before grades. Task set is the version of the task file, Run model and Judge model the models used; "-" is a row from before they were recorded (Opus 5.5). Comparable says whether the row was made with the task file and the model in use when this board was written: a "no" row is an old result, not to be compared with a "yes" row or acted on before the skill is run again. A skill that wins fewer than 2 of 3 does not beat plain Claude, and the monthly prune lists it for the owner's keep, change or cut. Per-task detail: `knowledge/org/baseline.jsonl`.
+Generated by `core/scripts/baseline.py judge`. One row per skill: its last baseline run against plain Claude (core/evals/baseline/README.md). Won, tied and lost count tasks; a task is won by the arm that wins more than half of its pairs, and a pair is a tie when the two judge orders disagree or both arms pass every rubric check. Margin: the brain's graded score minus plain Claude's, each 0 to 10 from the judge's 0 to 3 grade per rubric check, averaged over every judgment (both orders, all samples, all tasks), with its spread; "-" for a run judged before grades. Task set is the version of the task file, Run model and Judge model the models used; "-" is a row from before they were recorded (Opus 5.5). Comparable says whether the row was made with the task file and the model in use when this board was written: a "no" row is an old result, not to be compared with a "yes" row or acted on before the skill is run again. A skill that wins fewer than 2 of 3 does not beat plain Claude, and the monthly prune lists it for the owner's keep, change or cut. Per-task detail: `knowledge/org/baseline.jsonl`.
 
 | Skill | Date | Won | Tied | Lost | Margin | Task set | Run model | Judge model | Comparable | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
