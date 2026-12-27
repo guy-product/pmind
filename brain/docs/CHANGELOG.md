@@ -4,6 +4,8 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- `/strategy-check` no longer stops on an empty `strategy.md`: it says so, offers the roadmap steps and goes on
+- `/notes` files a date or number with no subject as written, and says its subject is open
 - Skill tests: `--in-words` next to `--against minus-skill` asks in plain words, with no slash command, and records whether the skill was loaded. A task can list earlier messages in `before`, sent as real turns of one session. A set can name its own two sides (`arm_lines`) and stand-in programs for what it sends (`stub_bin`)
 - Skill tests: a run without the skill is denied the skill's files outside its folder. A set with its own company shows the company skills. A match operator in awk or perl, and `"$VAR"/path`, no longer count as paths outside the run
 - The ten shortened skills have back the rules the shortening had dropped, a few lines each. `/save` also keeps the source's words for who made a promise ("we" never becomes "you") and the date on a waiting-list line. The restored lines were checked by reading, not by a skill test

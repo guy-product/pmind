@@ -20,7 +20,7 @@ The owner resolves every call. Worked example: [`examples.md`](./examples.md).
 ## Reads first
 
 - The rules folder and lessons file ([`../_learn.md`](../_learn.md) § Where a skill's files live)
-- [`knowledge/strategy.md`](../../../knowledge/strategy.md) in full. Empty or a template: say so, offer `roadmap` build steps 2 and 3, stop
+- [`knowledge/strategy.md`](../../../knowledge/strategy.md) in full. Empty or a template: say so, offer `roadmap` build steps 2 and 3
 - `decisions/INDEX.md`, `knowledge/users/insights.md`, `knowledge/users/voc/INDEX.md`, `knowledge/market/INDEX.md`, `knowledge/market/competitor-matrix.md`, files in scope
 - [`core/rules/data.md`](../../rules/data.md) § How strong the evidence is
 
