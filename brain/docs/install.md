@@ -170,7 +170,7 @@ It never overwrites a file it did not put there: a `~/.claude/skills/notes/` of 
 
 ## Schedule the daily brief
 
-Set `Daily brief: on` in `personal/PERSONAL.md` § Cadence settings and startup names it as due once a day, so Claude runs `/brief`. To have it ready before you open Claude Code, schedule `core/scripts/jobs/run-job.sh brief` (macOS and Linux, with cron or launchd) or `core\scripts\jobs\run-job.ps1 brief` (Windows Task Scheduler) daily before your workday. The commands are in [`core/scripts/jobs/README.md`](../core/scripts/jobs/README.md) § Daily brief. The job runs `claude -p` with read and draft tools only. It writes `drafts/YYYY-MM-DD-brief.md` and never sends or commits. Add your tools' read tools to `core/scripts/jobs/prompts/brief.md` allowed-tools by exact name, then write `runner: core/scripts/jobs brief job` in the Daily brief row of `knowledge/org/recurring-reads.md`.
+Set `Daily brief: on` in `personal/PERSONAL.md` § Cadence settings and startup names it as due once a day, so Claude runs `/brief`. To have it ready before you open Claude Code, schedule `bash core/scripts/jobs/run-job.sh brief` (macOS and Linux, with cron or launchd) or `core\scripts\jobs\run-job.ps1 brief` (Windows Task Scheduler) daily before your workday. The commands are in [`core/scripts/jobs/README.md`](../core/scripts/jobs/README.md) § Daily brief. The job runs `claude -p` with read and draft tools only. It writes `drafts/YYYY-MM-DD-brief.md` and never sends or commits. Add your tools' read tools to `core/scripts/jobs/prompts/brief.md` allowed-tools by exact name, then write `runner: core/scripts/jobs brief job` in the Daily brief row of `knowledge/org/recurring-reads.md`.
 
 ## Upgrade
 

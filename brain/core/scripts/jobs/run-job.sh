@@ -1,9 +1,9 @@
 #!/bin/bash
 # run-job.sh: run one brain job unattended with `claude -p`, log cost and duration, exit non-zero on failure.
 #
-#   core/scripts/jobs/run-job.sh weekly-digest              # runs core/scripts/jobs/prompts/weekly-digest.md
-#   core/scripts/jobs/run-job.sh --dry-run weekly-digest    # prints the command, calls nothing
-#   core/scripts/jobs/run-job.sh --tools "Read,Grep" --budget 1 weekly-digest
+#   bash core/scripts/jobs/run-job.sh weekly-digest              # runs core/scripts/jobs/prompts/weekly-digest.md
+#   bash core/scripts/jobs/run-job.sh --dry-run weekly-digest    # prints the command, calls nothing
+#   bash core/scripts/jobs/run-job.sh --tools "Read,Grep" --budget 1 weekly-digest
 #
 # The prompt file may start with a front matter block that sets the job's limits:
 #   ---
