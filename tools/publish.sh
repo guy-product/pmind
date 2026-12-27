@@ -42,7 +42,7 @@ roots_re() {
 }
 STANDIN="^$DRIVE?$SEP([Uu]sers|home)($SEP(you|me|user|username|name|runner|<[^>]*>|\.\.\.)($SEP|\$)|\$)"
 # Emails that may go out: a made-up domain, GitHub's noreply, git over ssh, the Claude commit trailer; a file name with an @ is none.
-OK_MAIL='@([a-z0-9-]+\.)*(example(\.(com|org|net))?|test|invalid|users\.noreply\.github\.com)$|^git@github\.com$|^noreply@anthropic\.com$|\.(md|txt|json|jsonl|sh|ps1|py|ts|tsx|html)$'
+OK_MAIL='@([a-z0-9-]+\.)*(example(\.(com|org|net))?|test|invalid|users\.noreply\.github\.com)$|^git@github\.com$|^noreply@anthropic\.com$|\.(md|txt|json|jsonl|ps1|tsx|html)$'
 added() {   # added <from> <to>: all that the commits after <from> up to <to> would publish
   local prev="$1" c list
   list="$(git log --reverse --format=%H "$1..$2")" || return 1

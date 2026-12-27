@@ -43,7 +43,8 @@ CLAIMS. Two checks on what the rewrite asserts:
 
   Not read, so map each clause yourself: a claim that is also reworded ("only owners can change it" to "anyone
   can edit it"), who did what ("Dana told Omer"), a word swapped for its opposite ("weekly" to "daily"),
-  certainty ("may" to "will"), the order of steps, "until" to "from".
+  certainty ("may" to "will"), the order of steps, "until" to "from", "some" to "the majority", and a "not"
+  moved from one half of a sentence to the other.
 
   added    every clause must map to a source clause with no new number range, actor, condition
            or qualifier (deslop_claims.py: claims, not tokens; no word floor).
@@ -1704,6 +1705,9 @@ def _negations(low):
         nxt = low[i + 1] if i + 1 < len(low) else ""
         if w == "nor" and n:
             continue
+        if w in ("yet", "still") and nxt == "to":  # "has yet to ship" is "has not shipped yet"
+            n += 1
+            continue
         if w == "neither" and "nor" not in low[i:]:  # "neither is the date": it reaches back to another clause
             return None
         if _is_negator(w) or w in ("nobody", "none", "nothing", "unless"):
@@ -1718,10 +1722,13 @@ def _polar(text):
     """{what a clause says without its "not": {True or False: (shown, its sentence said the same way)}}: True where
     it is negated. A clause a "not" before it may reach ("we do not store passwords or log emails") is both."""
     out = {}
-    for sent, end, words in _sentences(text):
+    sents = _sentences(text)
+    for at, (sent, end, words) in enumerate(sents):
         if end == "?":
             continue
-        whole = (frozenset(st for _i, st in _content(words)) - _NOT_NOISE, (_negations(words) or 0) % 2)
+        # "Security issues found: none." and "Blocked by legal: no." negate the label before the colon.
+        answer = int(end in (":", "|") and at + 1 < len(sents) and set(sents[at + 1][2]) <= {"no", "none", "not", "never", "nothing"})
+        whole = (frozenset(st for _i, st in _content(words)) - _NOT_NOISE, ((_negations(words) or 0) + answer) % 2)
         cuts = list(_CLAIM_SPLIT.finditer(sent))
         reach, prev = False, 0
         for m in cuts + [None]:
@@ -1732,6 +1739,7 @@ def _polar(text):
                 prev, joint = m.end(), m.group(0)
             low = [w.lower() for w in ALPHA_WORD.findall(clause)]
             n = _negations(low)
+            n = n if n is None else n + answer
             stems = frozenset(st for _i, st in _content(low) if st not in _NOT_NOISE)
             # "no bold lead-ins" and "never the date" are fragments: a claim of two words needs a verb's "not".
             weak = n and len(stems) < 3 and not any(w in ("not", "cannot", "unable", "unless", "nobody") or w.endswith(("n't", "n\u2019t")) for w in low)
@@ -1820,7 +1828,7 @@ def _directions(text):
                 at = down or up
                 rest = _DOWN.sub(" ", _UP_WORD.sub(" ", clause))
                 moved = _words_in(clause[:at.start()]) or _words_in(rest)
-                out.append((bool(down), keys[0], moved, " ".join(clause.split()[:11])))
+                out.append((bool(down), keys[0], moved, " ".join(clause.split()[:11]), _words_in(rest)))
     return out
 
 
@@ -1842,10 +1850,12 @@ def _direction_flips(before, after):
     for r in db:
         for k in r[1]:
             by_key.setdefault(k, []).append(r)
-    for down, keys, moved, shown in da:
+    for down, keys, moved, shown, every in da:
         near = [r for k in keys for r in by_key.get(k, ())]
         was = said(near, not down, keys, moved)
-        if was and not said(near, down, keys, moved):
+        # "cut prices 10% and raised wages 10%" in the other order: the second clause names no subject.
+        kept = any(r[0] == down and r[1] & keys and (r[4] & every or not r[4]) for r in near)
+        if was and not kept and not said(near, down, keys, moved):
             out.append((shown.lower(), f"{was[3]} -> {shown} (the direction was turned)", shown, "direction"))
     return list(dict.fromkeys(out))
 
@@ -2035,12 +2045,14 @@ def main(argv=None) -> int:
         return budget_main(argv[1:])
     ap = argparse.ArgumentParser(description="Flag facts in a rewrite that no source holds, quotes not in "
                                  "the named speaker's turns and counts that do not match their list. "
-                                 "`deslop_facts.py verify <before> <after>` checks the other direction.")
+                                 "`deslop_facts.py verify <before> <after>` checks the other direction.",
+                                 epilog="Not read, so map each clause yourself: a claim that is also reworded, who did what, "
+                                 "a word swapped for its opposite, certainty, the order of steps.")
     ap.add_argument("rewrite")
     ap.add_argument("sources", nargs="+")
     ap.add_argument("--names", default="", help="extra known names, comma-separated")
     ap.add_argument("--allow-drop", action="append", default=[], metavar="TEXT",
-                    help="a \"not all\", a limit or a \"before\" changed on purpose, as its row shows it; repeatable")
+                    help="a negation, a limit, an order or a direction changed on purpose, as its row shows it; repeatable")
     a = ap.parse_args(argv)
     try:
         text = pathlib.Path(a.rewrite).read_text(encoding="utf-8", errors="replace")

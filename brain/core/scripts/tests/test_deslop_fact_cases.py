@@ -156,6 +156,30 @@ LINKS_AND_PATHS = [
 ]
 
 
+# A figure moved to another item: the claims pass refuses it.
+MOVED = [
+    ("Hosting costs $400 a month. The audit was a one-time $9,000 fee.", "Hosting costs $9,000 a month. The audit was a one-time $400 fee."),
+    ("The nightly sync starts at 02:15. Finance gets the revenue report at 06:40.", "The nightly sync starts at 06:40. Finance gets the revenue report at 02:15."),
+    ("The plan holds twelve seats. The trial lasts ninety days.", "The plan holds ninety seats. The trial lasts twelve days."),
+    ("Files must not be larger than 20 MB.", "Files must be 20 MB or larger."),
+]
+
+# From a review of the checks above, most of them honest rewrites they refused.
+REVIEWED = [
+    (SAME, "The fix has not shipped yet.", "The fix has yet to ship."),
+    (SAME, "The report has not been reviewed yet.", "The report is still to be reviewed."),
+    (SAME, "We found no security issues.", "Security issues found: none."),
+    (SAME, "SSO is not included in Starter.", "SSO included in Starter: no."),
+    (BOTH, "Security issues found: none.", "Security issues were found."),
+    (SAME, "Acme cut prices 10% and raised wages 10%.", "Acme raised wages 10% and cut prices 10%."),
+    (BOTH, "Acme cut prices 10% and raised wages 10%.", "Acme raised prices 10% and raised wages 10%."),
+    (SAME, "Files must not be larger than 20 MB.", "Files must be 20 MB or smaller."),
+    (SAME, "Teams of 12+ get a discount.", "Teams of 12 or more get a discount."),
+    (SAME, "We walked through two risks.", "We talked about two risks."),
+    (SAME, "In the past three sprints the team shipped SSO.", "Over three sprints the team shipped SSO."),
+]
+
+
 class Cases(unittest.TestCase):
     def lost(self, before, after, allow=()):
         return [ln for ln in F.verify(before, after, -1000, allow)[2] if ln.startswith("LOST")]
@@ -525,6 +549,13 @@ class LimitsAndOrder(unittest.TestCase):
         for before, after in self.HONEST:
             with self.subTest(before=before, after=after):
                 self.assertFalse(self.noted(before, after))
+
+    def test_figures_moved_and_honest_rewrites(self):
+        Cases.run_cases(self, REVIEWED)
+        for before, after in MOVED:
+            with self.subTest(before=before, after=after):
+                self.assertTrue(C.check(after, [before]))
+                self.assertEqual(C.check(before, [before]), [])
 
     def test_a_quarter_in_words(self):
         Cases.run_cases(self, QUARTERS)

@@ -849,6 +849,9 @@ def rebuild_config(root: Path) -> bool:
 
 
 def main(argv=None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Connect your tools, one kind at a time.")
     ap.add_argument("--answers", metavar="FILE")
     ap.add_argument("--dry-run", action="store_true")

@@ -173,6 +173,12 @@ class AnswerCheckTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("dropped (no source)", err)
 
+    def test_a_number_after_an_abbreviation_is_the_same_sentence(self):
+        self.note()
+        for said in ("The release shipped on Dec. 24 after two delays", "We spoke to e.g. 40 customers", "See item no. 5 in the list"):
+            text = said + " [notes](notes.md).\n"
+            self.assertEqual(self.run_on(text)[:3], (0, text, ""))
+
     def test_usage(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(A.main([]), 2)

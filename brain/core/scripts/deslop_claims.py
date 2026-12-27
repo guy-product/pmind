@@ -145,7 +145,7 @@ def comparator(toks, i):
         p = " ".join(toks[i - k:i]) if i >= k else ""
         if p in DIRECTION:
             before = toks[max(0, i - k - 2):i - k]
-            no = bool(before) and (before[-1] in NEGATE or (before[-1] == "to" and before[0] in NEGATE))
+            no = bool(before) and (before[-1] in NEGATE or (before[-1] in ("to", "be") and before[0] in NEGATE))
             if before[-1:] == ["much"] and before[0] in NEGATE:  # "not much larger than"
                 return p, "about"
             return p, OPPOSITE[DIRECTION[p]] if no else DIRECTION[p]
@@ -160,12 +160,12 @@ def numbers(toks):
     ten only when it has a comparator ("at least two")."""
     out = []
     for i, t in enumerate(toks):
-        if not isinstance(t, Value):
+        if not (isinstance(t, Value) or t[0].isdigit()):  # a clock time is a digit token and no Value
             continue
         comp = comparator(toks, i)
         comp = comp if comp[0] else None
         if not t[0].isdigit():
-            if comp:
+            if comp and " " in comp[0]:  # "over two years", "about two risks": a preposition, no limit
                 out.append((t, comp, None))
             continue
         unit = toks[i + 1] if i + 1 < len(toks) and toks[i + 1][0].isalpha() and toks[i + 1] not in STOP else None
@@ -183,7 +183,8 @@ def has_number(src_toks, value, comp, unit):
         if not keys & getattr(t, "keys", {t}):
             continue
         found = True
-        if comp is None or comparator(src_toks, i)[1] == comp[1]:
+        theirs = comparator(src_toks, i)[1]
+        if comp is None or theirs == comp[1] or (theirs is None and comp[0].startswith("or ")):
             comp_ok = True
         # "a $1.2M budget" is "the budget is $1.2M": a sum may stand on either side of its noun.
         near = src_toks[max(0, i - 5) if getattr(value, "scaled", False) else i + 1:i + 6]
@@ -221,9 +222,10 @@ def check(rewrite: str, sources):
         mset = set(mapped)
         for value, comp, unit in numbers(toks):
             found, comp_ok, unit_ok = has_number(mapped, value, comp, unit)
+            counted = value[0].isdigit()  # read before the shown text replaces it: "$9,000" and "twenty" are numbers
             value = getattr(value, "shown", value)
             if not found:
-                if value[0].isdigit():  # "more than one team" for "several teams" is no new number
+                if counted:  # "more than one team" for "several teams" is no new number
                     out.append((no, "number", value, text))
             elif not comp_ok:
                 out.append((no, "range", f"{comp[0]} {value}", text))

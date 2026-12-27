@@ -42,7 +42,8 @@ HEADING_RE = re.compile(r"^#{1,6}\s")
 GAP_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+\.)\s+)?\**not in the sources:\**\s*\S", re.I)
 # A new sentence opens with a digit, a quote or bracket, or any letter but a lowercase Latin one (Hebrew included).
 SENTENCE_RE = re.compile(r"(?<=[.!?])\s+(?=[^\Wa-z_]|[\"'(\[`])")
-NUMBER_ABBREV_RE = re.compile(r"(?:^|[\s(])(?:Nos?|[Ff]igs?|[Aa]pprox|vs|ca|v|ver|[Ss]ec|pp?|[Cc]h|min|max|avg|est)\.$")
+NUMBER_ABBREV_RE = re.compile(r"(?:^|[\s(])(?:[Nn]os?|[Ff]igs?|[Aa]pprox|vs|ca|cf|v|ver|vol|[Ss]ec|pp?|[Cc]h|min|max|avg|est|incl|etc|al"
+                              r"|e\.g|i\.e|a\.m|p\.m|U\.S|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.$")
 # Sources at the start of a split-off sentence, with nothing or a new sentence after them: they close the one before.
 TRAILING_CITE_RE = re.compile(
     r"(?:\(?(?:\[src:[^\]]*\]|\[[^\]]*\]\([^)]*\)|`[^`\s]+/[^`]+`(?:\s+§[^.\n\[]*)?)\)?[.,;]?\s*)+(?=$|[^\Wa-z_]|[\"'(])")

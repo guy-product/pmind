@@ -6,7 +6,7 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 
 - The de-slop fact checks also refuse a plain "not", "never" or "unless" cut or added, "all plans except Free" said as "all plans", "some" said as "most", "fell 12%" said as "rose 12%", and "at least two" said as "at most two". "Smaller than 20 MB" as "under 20 MB", "12 or more" as "at least 12" and "15 minutes" as "15 min" now pass. Changed on purpose: `--allow-drop` with the words shown
 - `/connect`: Enter keeps the default Docs pick, a hidden kind you answer again shows again, and names in any alphabet print as written
-- `core/scripts/answer_check.py` reads a sentence that opens with a digit or a non-Latin letter as its own sentence, which needs its own source
+- `core/scripts/answer_check.py` reads a sentence that opens with a digit or a non-Latin letter as its own sentence, which needs its own source. `check_answer` counts only a file under `knowledge/`, `decisions/`, `source/`, `notes/` or `drafts/` as a source
 - context mod: the context-fill note also comes in a session whose transcript is over 4 MiB; before, it stopped there. Update with `claude plugin update context@pmind`
 - Mods: two sessions that log a fire at the same moment keep both lines, and a month's log past 3 MiB goes on in `<YYYY-MM>-2.jsonl`
 - command-fixes writes out one-off variables and simple loops on Windows again (it probes Git Bash when `SHELL` names none), and leaves a value as written where it would turn into a regex, a brace range, a home folder or an assignment, and a quoted `sed -i` suffix on a Mac
