@@ -33,8 +33,8 @@ Only the owner changes the scope. An item outside it goes to the review list as 
 | Merged changes | COMPANY.md § Channels, "Raw list of merged changes" |
 | Rollout per customer, connected integrations, customer bugs | every other COMPANY.md § Channels row that is set |
 | Ticket state, labels, flags | ticket tool, COMPANY.md § Work tools |
-| Shipped states | COMPANY.md § Ticket prefixes, the `Shipped states:` line (default: done only) |
-| Merged code | COMPANY.md § Work tools, row Code repo |
+| Shipped states | COMPANY.md § Ticket prefixes, the `Shipped states:` line: done, plus the states it names, each only for the teams it names (default: done only) |
+| Merged code, for flag and gate checks | COMPANY.md § Work tools, row Code repo; read by agent 4 or the optional `code-read` agent |
 | Names of pages, columns, fields | the product terms file, COMPANY.md § Company |
 | Writing guide | COMPANY.md § Templates, row Product update |
 | Short post title | COMPANY.md § Channels, `Changelog post title:` (default "Release notes, <release date>") |
@@ -67,8 +67,8 @@ All reads in one message, each writing a CSV to the scratchpad and reporting in 
 | --- | --- | --- |
 | 1 Launch posts | always | every top-level post, thread read in full: date, permalink, poster, title, customers named or "all", latest rollout state and its date, where in the product, picture yes/no, customer action, ticket ids |
 | 2 Merged changes | always | date, ticket id, line text, flag words (flag, beta, opt-in, behind, staging, demo, region). Days with no post: tickets that reached a shipped state |
-| 3 Extra channels | one per other § Channels row that is set, except competitor news | rollout per customer, integration connected, plain-word summary of a merged change, customer bug and its fix ticket: channel, date, permalink, ticket or feature, customer, state |
-| 4 Code merges | Code repo is set | first-parent merges customers can see: date, commit, ticket id, what they see, gate found or "none" |
+| 3 Extra channels | one per other § Channels row that is set, except competitor news | threads read in full: rollout per customer, integration connected, plain-word summary of a merged change, customer bug and its fix ticket: channel, date, permalink, ticket or feature, customer, state. None in the window: say so |
+| 4 Code merges | Code repo is set | first-parent merges customers can see (screens, pages, columns, records, settings, integration actions, data an integration adds): date, commit, ticket id, what they see, gate found or "none" |
 | 5 Tickets | last, on the ids found | status, state history, labels, project, customers named, flags in the description, shipped or not |
 
 - Agents 2 and 5: on a bulk-close date (many tickets closed in one sweep), trust merge dates, never the completed date; say so on the row
@@ -77,7 +77,7 @@ All reads in one message, each writing a CSV to the scratchpad and reporting in 
 ## Step 3. Join and sort
 
 1. Start from the launch posts, the source of record. Match merged changes and tickets by id, then title; one feature is one item. A matched ticket whose title says something else is dropped.
-2. A later dated state beats an earlier one. Ticket and merged-change summary disagree on what the customer sees: review list, with the difference as the open question.
+2. Fill gaps from threads and tickets. A later dated state beats an earlier one. Ticket and merged-change summary disagree on what the customer sees: review list, with the difference as the open question.
 3. A merge with no launch post goes to the review list, unless it names a screen or data customers see, has no flag or gate in code, and reached a shipped state in the window
 4. Keep only changes live in production for every customer that fit the scope. Default preset:
    - In: new or improved screens, pages, settings or behavior, also when one customer asked for it
@@ -127,7 +127,7 @@ You can now <what the customer can do and why it helps>. [To turn on: <exact ste
    - It does not (an email, a call, a date sent, a platform or account the post leaves out): State `shipped, still owed`, keep the Closes when text and add `; shipped <live date> <post link>`. The row stays in § Open until its own evidence comes in, quoted
    - A tell note per account with a touched row, `drafts/YYYY-MM-DD-tell-<account slug>.md`: what shipped, each promise quoted with who made it and when, the post link. Run `/deslop` on it. It goes out only on the owner's yes, through `slack-post` or email, per COMPANY.md § Write gates
    - List every row touched, its new state and its tell note at the end of the review list
-8. Reply with the short post in a fence, then one line on the review list. No process lines, no closing ask. Post nowhere.
+8. Reply with the short post in a fence, then one line on the review list. The post is formal and final: no process lines, no closing ask. Post nowhere.
 
 ## Launch watch
 

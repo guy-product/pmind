@@ -39,7 +39,7 @@ Read from `company/prototype.md` § Options; missing, blank or `none` means off.
    - "Like the old X": write the exact file, branch or site folder
    - Placement unclear: one owner call ("own page, or a tab on <page>?"), then start the rest
    - Base from `prototype.md` § Bases by the kind of ask; none named: the default row; a kind no row covers: one owner call; § Bases blank: § Base
-4. **Pieces.** List every piece the owner could show apart.
+4. **Pieces.** List every piece the owner could show apart. Flag per piece off: each is a section of the one file.
 5. **Trace every behavior** to the spec WHAT, a ruling or the owner's words, exploratory variants too. No source: drop it; a timer or auto-action nobody asked for is invented.
 6. **Permissions** (app copy or worktree rounds). Ask once for anything missing in `prototype.md` § Permissions a round needs, before fan-out; nothing mid-round.
 7. **Build.** Default mode uses the build brief in [`briefs.md`](./briefs.md) without its worktree, flag and push lines. Worktree rounds: one background agent per item, all in one message, each in its own worktree; never two in one worktree or file; the base folder is for the merge only. Shared base, machine limits, stalled polish: `briefs.md` § Advanced.
@@ -47,9 +47,9 @@ Read from `company/prototype.md` § Options; missing, blank or `none` means off.
 8. **Merge and publish once** (worktree rounds or publish on), when the round's items are in: one background agent, `briefs.md` § Merge brief.
 9. **Live check yourself.** Publish on: run the deploy and bundle checks; both must match the merge report before you say "live", and until then say plainly it is not live. Default mode: open the file headless (Playwright if installed) and check it renders with no page errors; no headless browser: the owner opens it, and the report says so.
 10. **QA.** Run § QA checklist on the live site, a headless local build of the merged base, or the HTML file.
-11. **Report.** One "ready" line with the link or file path, on the changed page, then a short list: what changed per piece, what is not in this round, any owner call. No progress narration during the round.
-    - Open a browser only per PERSONAL.md § Browser, the `Open pages after a build:` row. When opening, compare the published build with the base first: same, open the live page with the flag on; different, say so in one line and build
-    - Open each changed page or tab, never the landing page, with one line on what each shows
+11. **Report.** One "ready" line with the link or file path, on the changed page, then a short list: what changed per piece, what is not in this round, any owner call. No plan or progress narration during the round. Publish on: the end state is the published build, not a local server.
+    - Open a browser only per PERSONAL.md § Browser, the `Open pages after a build:` row. When opening, compare the published build with the base first: same, open the live page with the flag on, no local build; different, say so in one line and build
+    - Open each changed page or tab, never the landing page, its route found from the diff, one browser tab each, with one line on what each shows
 12. **Write rulings back.** Every design rule the owner states goes to `DESIGN-DECISIONS.md` the same turn: copy the words verbatim to a file in `source/`, add one row with date, who and that source. A replaced rule moves to § Rejected; a conflict with an existing row: ask once.
 13. **Clean up.** Remove merged worktrees, stop test servers; the round log records each item, marks what is live and lists what is left.
 14. **Stop.** One round per go. On "enough": stop agents, leave partial edits uncommitted in their worktree, list them.
@@ -57,11 +57,11 @@ Read from `company/prototype.md` § Options; missing, blank or `none` means off.
 
 ## Data check
 
-On "do we have the data for this prototype": every element in the published build, newer code and any reference it copies, not only the spec WHAT.
+On "do we have the data for this prototype": every element in the published build, newer code and any reference it copies, not only the spec WHAT. The target is the goal end state.
 
 1. Two background agents in one message: the prototype's elements (screens, columns, cards, tabs, filters, actions, empty states), and today's page's from the product repo default branch, commit named
 2. Data per field: reuse an existing pull first; the optional `prod-pull` agent pulls only the rest
-3. Diff both ways: in the prototype and not on today's page; on today's page and dropped
+3. Diff both ways, each element once: in the prototype and not on today's page; on today's page and dropped
 4. Answer can or can't: what works with today's data, what needs data we lack. Save it to the round log; no menu of follow-ups
 
 ## QA checklist
@@ -88,15 +88,15 @@ Every item passes before the report says ready.
 
 When the owner asks whether a project is ready for its team, fill [`core/templates/prototype-handoff.md`](../../templates/prototype-handoff.md).
 
-- Read the project live, compare the spec with the live prototype line by line; gaps first in the reply
+- Read the project live (spec text, lead, status, links, issues), compare the spec with the live prototype line by line; gaps first in the reply
 - The team gets the spec plus the prototype link; code only if the owner asks
-- Ticket writes follow COMPANY.md § Write gates. Ticket fields come from COMPANY.md § Ticket defaults, the bullet marker falling back to PERSONAL.md § Writing taste; a field set nowhere is left unset, never guessed
+- Ticket writes follow COMPANY.md § Write gates. Ticket fields come from COMPANY.md § Ticket defaults, the bullet marker falling back to PERSONAL.md § Writing taste; a field set nowhere is left unset, never the tool's default or a guess
 
 ## UI/UX project flow
 
 For a project that changes how a product page looks or works. The spec comes after the build and describes what the prototype shows.
 
-1. **Research**, saved to `drafts/`. Competitor named: read its page, mapped to the company's names, each part marked have or lack. The owner's own idea: check only the ones in `knowledge/market/competitors/`, one background agent each; search for new ones only when the owner asks.
+1. **Research**, saved to `drafts/`. Competitor named: read its page (what it shows, layout, flow), mapped to the company's names, each part marked have or lack. The owner's own idea: check only the ones in `knowledge/market/competitors/`, one background agent each, reporting whether it has the page or pattern and how it shows it; search for new ones only when the owner asks.
 2. **Build** per § Steps, close to the reference, with the company's data and names. Check a screenshot pair before saying it is ready. App copy on: new pieces go on the design system docs page.
 3. **Publish** (publish on) or hand over the file path, opened as in step 11.
 4. **Draft the spec** from [`core/templates/prd.md`](../../templates/prd.md), short: first line the prototype link; Outcome: what the customer sees and does; Why: what is wrong today in the owner's words, then sourced customer examples; What: only what the prototype shows; Success: done-lines.

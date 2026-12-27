@@ -24,7 +24,7 @@ Read first: [`../../rules/metric-definition-lock.md`](../../rules/metric-definit
 
 1. **Load.** This skill's rules folder and lessons file, from its Skill rules row ([`../_learn.md`](../_learn.md) § Where a skill's files live; no row: `lessons.md` next to this file), `knowledge/metrics/INDEX.md`, and `knowledge/strategy.md` § The number we steer by.
 2. **Question first:** the one question the KPI answers, in the owner's words, then the nearest question it does not.
-   - PERSONAL.md § Writing taste, `People metrics:` `never` (default, or no row): never propose man-hours, one person's time or per-person productivity. `allowed`: check off
+   - PERSONAL.md § Writing taste, `People metrics:` `never` (default, or no row): never propose man-hours, one person's time or per-person productivity; measure the work and its product or customer outcomes. `allowed`: check off
 3. **Formula:** numerator, denominator, grain, window, source of record (COMPANY.md § Work tools "Data warehouse and BI" when connected), saved query path. Exclusions start from `company/data.md` § Test accounts to exclude.
 4. **Run the traps:** fill the template's Checks. Any yes gets a line on the number or a segment split.
 5. **First reading** through the `data-pull` skill, reviewed as its step 6 sets by an `audit` agent that did not write the query. The main session writes the verdict under Checked by in the pull README, then the reading in Readings.
@@ -42,7 +42,7 @@ Read first: [`../../rules/metric-definition-lock.md`](../../rules/metric-definit
 
 12. **Before start,** fill and freeze the template's top half. Success metric: a locked KPI or a one-off defined the same way.
 13. **No success metric, no start.** Tell the owner what is missing.
-14. **Readout.** At the end date, `data-pull` ([`reference.md`](../data-pull/reference.md) § Experiment and feature-flag readout) runs the numbers, the frozen top half as its pinned question. Verdict against the metric as frozen. Name what else changed in the window: search the brain by its dates, not the experiment's topic.
+14. **Readout.** At the end date, `data-pull` ([`reference.md`](../data-pull/reference.md) § Experiment and feature-flag readout) runs the numbers, the frozen top half as its pinned question. Fill the readout from its output. Verdict against the metric as frozen. Name what else changed in the window: search the brain by its dates, not the experiment's topic.
 15. **Close.** Update the hypothesis file (`discovery` § E). A win that ships gets a launch watch (`release-notes` § Launch watch, W1), whose check date sets the post-launch review ([`../../templates/post-launch-review.md`](../../templates/post-launch-review.md)), first two answers copied from the readout.
 
 ### D. Review KPIs

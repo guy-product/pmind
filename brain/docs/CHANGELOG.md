@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- The ten shortened skills have back the rules the shortening had dropped, a few lines each. `/save` also keeps the source's words for who made a promise ("we" never becomes "you") and the date on a waiting-list line. The restored lines were checked by reading, not by a skill test
 - Asked "was this deslopped?", `/deslop` answers in one line first, then finishes what is missing
 - After a send, `/deslop` says at most that the text was shortened: no word counts, percentages, checks or list of cuts
 - The automatic de-slop hook also holds a `gh` body the shell reads when the call runs (`--body "$(cat f.md)"`, `"$body"`, `(Get-Content f.md -Raw)`), and text sent with `gh api` (a `body=` field or `--input`)

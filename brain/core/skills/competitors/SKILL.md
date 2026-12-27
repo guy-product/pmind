@@ -28,7 +28,8 @@ Before any section, read this skill's rules folder and lessons file, from its Sk
 ## A. Add a competitor
 
 1. **Slug.** Lowercase, hyphens. Check `knowledge/market/competitors/` first, old brands too: never a second file for one company; other names go in "Also called".
-2. **Capture.** One background `research` agent per source kind (site, docs, changelog or blog, product screens), all in one message. Agents return the text; the main session saves each page to `source/competitors/<name>/`: URL, fetch date and capture kind on top, then the text unchanged.
+2. **Capture.** One background `research` agent per source kind, all in one message. Agents return the text; the main session saves each page to `source/competitors/<name>/`: URL, fetch date and capture kind on top, then the text unchanged.
+   - Site: home, product and platform pages. Docs: getting started, feature pages, integrations list, API reference index. Changelog, release notes or blog posts with dates. Product screens: public demo, screenshots, videos with timestamps
    - Kind is "raw" only when the method returned the page itself (curl, a browser read); WebFetch captures say "fetched summary"
    - A page that could not be read gets a one-line file saying why
    - Public screenshots and videos: list URL, date and what each shows in `YYYY-MM-DD-screens.md`. Images the owner wants kept go under `local/competitors/<name>/screens/`, never in the brain
@@ -37,7 +38,7 @@ Before any section, read this skill's rules folder and lessons file, from its Sk
    - Read only; cite as `local:<label>/<path inside the folder>`, never the absolute path; never copy its files into the brain
    - Seen in the copy means shipped; not in it: "not in the copy", never "missing"
    - Its data may be samples: layout and features count, numbers do not
-3. **Write the canonical file.** Every capability line carries its evidence kind (screen, docs or marketing) and a link. Marketing alone is a claim, labeled as one.
+3. **Write the canonical file.** Every capability line carries its evidence kind (screen, docs or marketing) and a link. Marketing alone, or a line with no link, is a claim, labeled as one.
 4. **Tier it** per COMPANY.md § Competitor tiers. No high confidence: the lower tier.
 5. **Grid** (Tier 1 and 2): add a column of Y, P (partial), N, or ? (nothing public either way); update the evidence row.
 6. **INDEX.** One line in `knowledge/market/INDEX.md` the same turn.
@@ -50,8 +51,8 @@ Before any section, read this skill's rules folder and lessons file, from its Sk
 
    ```text
    You are a subagent. Do not load the brain AGENTS.md or INDEX.md. Em dashes per PERSONAL.md § Writing taste. Read only; write nothing.
-   Competitor: <name>. Read its local copy at <absolute path, if any>, then its changelog, blog, docs and product pages.
-   Baseline date: <date of the newest gaps file whose ## Coverage says it was checked, else "none">. Scope: <Competitor scope>.
+   Competitor: <name>. Read its local copy at <absolute path, if any> (Grep skips gitignored folders, so search by that path), then its changelog, blog, docs and product pages.
+   Baseline date: <date of the newest gaps file whose ## Coverage says it was checked, else "none">. Scope: <Competitor scope>; with product only, no deals, pricing, funding or customer stories.
    Report every product feature dated after the baseline, with URL and date, and any undated one marked "no date". Baseline "none": every feature.
    Nothing new: "nothing dated after <date>" and the newest dated page you saw. Could not open a source: which and why.
    Output: name | status | feature, date or "no date", URL (one line each).
@@ -63,7 +64,7 @@ Before any section, read this skill's rules folder and lessons file, from its Sk
 ## C. Gaps pass
 
 1. **Axis.** None named: ask one line, in the form PERSONAL.md § Replies sets: screens and flows, or what they ship?
-2. **Best source first.** Local copy, product screens, docs, marketing, earlier reads. Not seen: "not seen", never "missing".
+2. **Best source first.** Local copy, product screens, docs, marketing, earlier reads. Seen in the product means shipped. Not seen: "not seen", never "missing".
 3. **Map to our names** from the product terms file before calling a gap: "have (<our name>)", "partial (<our name>)", or gap. A new alias goes in its "Also called" column.
 4. **Check our side live.** `code-read` configured: confirm every "have" on the default branch and name the commit; code beats ticket status. Else cite the product terms file or the owner's word.
 5. **Flag-gated or partial rollout** on our side: say who has it, or "rollout unchecked". It goes under "Have, but", never in the gap count.

@@ -36,7 +36,7 @@ Worked example: [`examples.md`](./examples.md).
    - A fact no source gives: `[NEED SPECIFIC: what is missing]`, never a guess
 5. **One plain line per field**
    - Feature names over descriptions; no shared sentence template across slides
-   - One line type has one size, weight and colour on every slide; restack rather than shrink. A renamed term changes on every slide
+   - One line type has one size, weight and colour on every slide; restack rather than shrink. A renamed term changes on every slide, title included
    - A picture only when it clearly shows that slide's feature
 6. **Write the markdown deck** in the working folder (none set: `drafts/<date>-<kind>-deck.md`), run `core/scripts/ship.py` on it, then [`stress`](../stress/SKILL.md), kind deck, and fix what they find. Slides row is none or a tool with no write connector (PowerPoint, Keynote): this file is the deck. Show it and stop.
 7. **Write to Google Slides, only on the owner's yes** (COMPANY.md § Write gates), through the Slides row's connector, tested by `/connect`.
@@ -45,8 +45,8 @@ Worked example: [`examples.md`](./examples.md).
    - Move slides one per request, never batched with text edits: one failed move rolls back the batch
    - After setting a link, set its text back to the theme's text colour in the same batch
    - Re-read every slide live; report a mismatch, never force it. After 2 failed writes, stop and tell the owner; the markdown deck is the fallback
-   - Record the deck link in the working folder's README, run stress, kind deck, on the live deck, report what changed and stop
-8. **PDF** per deck.md § Save, `PDF copy:` `only when asked` (default) or `every deck` once final; never mid-build. An HTML deck renders one slide per page; leave no other copies beside it. A markdown deck: the owner exports it. Check the page count matches the slides unless its row says `no`.
+   - Report the deck link and record it in the working folder's README, run stress, kind deck, on the live deck, report what changed and stop
+8. **PDF** per deck.md § Save, `PDF copy:` `only when asked` (default) or `every deck` once final; never mid-build. A Slides deck exports to PDF; an HTML deck renders one slide per page; leave no other copies beside it. A markdown deck: the owner exports it. Check the page count matches the slides unless its row says `no`.
 
 ## Limits
 

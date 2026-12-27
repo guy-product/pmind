@@ -10,7 +10,7 @@ A post that does not sound like the owner fails. "I will post" means team chat u
 
 ## Chat tool
 
-COMPANY.md § Work tools, row "Team chat", sets search, markup and send. Never assume one vendor's markup.
+COMPANY.md § Work tools, row "Team chat", sets search, markup and send. Never assume one vendor's markup, or its word for a channel (space, team, thread).
 
 | Row says | Past posts | Format | Send |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ COMPANY.md § Work tools, row "Team chat", sets search, markup and send. Never a
 1. **Read the rules**, every time: this skill's rules folder and lessons file, from its Skill rules row ([`../_learn.md`](../_learn.md) § Where a skill's files live; no row: `lessons.md` next to this file), then [`../../rules/chat-posts.md`](../../rules/chat-posts.md).
 2. **Pick the kind** (§ Kinds, plus the rules folder's). It sets the shape.
 3. **Read the owner's real posts of that kind:** [`../../../personal/voice-examples.md`](../../../personal/voice-examples.md), then their last one in chat. 1 or 2 are the model, over any shape here.
-   - The owner's DM named as "a good start" is source material: take its points, rewrite for the real reader
+   - The owner's DM or small-group text named as "a good start" is source material: take its points, rewrite for the real reader
    - A "changes requested" list reads every feedback thread live, one agent per source, then matches against the ticket tool
 4. **Check it is not answered already.** Read the thread live and search the owner's posts after the ask. Answered: show their reply and link, draft nothing.
    - Answer the asker's exact message and that ask only

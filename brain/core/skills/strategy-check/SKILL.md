@@ -21,17 +21,17 @@ The owner resolves every call. Worked example: [`examples.md`](./examples.md).
 
 - The rules folder and lessons file ([`../_learn.md`](../_learn.md) § Where a skill's files live)
 - [`knowledge/strategy.md`](../../../knowledge/strategy.md) in full. Empty or a template: say so, offer `roadmap` build steps 2 and 3, stop
-- `decisions/INDEX.md`, `knowledge/users/voc/INDEX.md`, `knowledge/market/INDEX.md`, `knowledge/market/competitor-matrix.md`, files in scope
+- `decisions/INDEX.md`, `knowledge/users/insights.md`, `knowledge/users/voc/INDEX.md`, `knowledge/market/INDEX.md`, `knowledge/market/competitor-matrix.md`, files in scope
 - [`core/rules/data.md`](../../rules/data.md) § How strong the evidence is
 
 ## Steps
 
-1. Match each item to the priority, non-goal, mission or tension it touches
+1. Number and quote every priority, non-goal, mission and tension, then match each item to the ones it supports, pressures or ignores
 2. Sort each pressure:
    - Drift: crosses a clause with nobody saying so
    - Divergence: overrides a clause and says why; never shown as a contradiction
    - Watch item: a one-off signal; never promoted
-3. Draft a new tension only past the bar: 2 or more independent sources (not mentions), survives the correlation check, changes a decision
+3. Draft a new tension only past the bar (core/rules/sources-and-homes.md § User patterns and tensions): 2 or more independent sources (not mentions), survives the correlation check, changes a decision
 4. Check each existing tension's evidence; resolved or stale: list it, never close it
 5. Write `drafts/<date>-strategy-check.md`, then run `/deslop` on it (AGENTS.md § De-slop)
 6. Reply with the clauses under pressure, worst first, one line each. Close with: "Should I make any of these edits to the strategy? Say which, or none."

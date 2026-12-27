@@ -23,6 +23,7 @@ INDEX rows go in the same turn. Rules: [`../../rules/discovery.md`](../../rules/
 
 What the accounts behind a theme are worth, from [`../../../knowledge/gtm/accounts.md`](../../../knowledge/gtm/accounts.md), matched on the account each Evidence row names.
 
+- Sources are the theme's Evidence rows; accounts are the distinct names in them
 - Value: known ARR summed for accounts at stage customer or pilot; a band (`10k-50k`) makes the sum a range
 - Unknown: accounts with a blank value or no row in the file, by count and name; never estimated. A missing row is named so the owner can add it
 - Prospects and churned: counted and named, never in the sum
