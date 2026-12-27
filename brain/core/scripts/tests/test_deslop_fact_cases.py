@@ -7,10 +7,13 @@ verify, the added-fact check and the claims pass all pass it."""
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import pathlib
 import sys
 import tempfile
+import time
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -357,6 +360,143 @@ class NotAll(unittest.TestCase):
     def test_the_row_names_the_line_it_is_on(self):
         rows = F.check("Exports run nightly.\n- All plans include SSO.", F.Sources(["Not all plans include SSO.", "Exports run nightly."]))
         self.assertEqual([(r[0], r[3]) for r in rows], [(2, "- All plans include SSO.")])
+
+
+QUARTERS = [
+    (SAME, "The second quarter of 2027 is when we ship.", "We ship in Q2 2027."),
+    (SAME, "We ship in Q2 2027.", "We ship in the second quarter of 2027."),
+    (SAME, "Hiring opens in the first half of 2027.", "Hiring opens in H1 2027."),
+    (SAME, "Hiring opens in H2 2027.", "Hiring opens in the second half of 2027."),
+    (SAME, "Sales in the third quarter\nof 2027 were flat.", "Sales in Q3 2027 were flat."),
+    (SAME, "Revenue grew in the last quarter of FY27.", "Revenue grew in Q4 FY27."),
+    (SAME, "Second-quarter revenue rose.", "Q2 revenue rose."),
+    (SAME, "A banner fills the first quarter of the page.", "The banner fills a part of the page."),
+    (BOTH, "We ship in the second quarter of 2027.", "We ship in Q3 2027."),
+    (BOTH, "We ship in Q2 2027.", "We ship in the third quarter of 2027."),
+    (BOTH, "We ship in the second quarter of 2027.", "We ship in Q2 2028."),
+    (BOTH, "Hiring opens in the first half of 2027.", "Hiring opens in H2 2027."),
+]
+
+
+class LimitsAndOrder(unittest.TestCase):
+    """A limit lifted or added, and "before" turned into "after"."""
+
+    LIMITS = [("Only managers may approve refunds.", "Everyone may approve refunds."),
+              ("Only managers may approve refunds.", "Any member may approve refunds."),
+              ("Only managers may approve refunds.", "Refunds may be approved by anyone."),
+              ("Only managers may approve refunds.", "Managers may approve refunds."),
+              ("Only admins see the audit log.", "Everyone sees the audit log."),
+              ("Just the finance lead can close the books.", "Anybody can close the books."),
+              ("Billing contacts alone can cancel a contract.", "All members can cancel a contract."),
+              ("Weekly digests go only to workspace admins.", "Weekly digests go to all workspace members."),
+              ("Access is limited to owners.", "Access is open to everyone."),
+              ("Exports are available only on paid plans.", "Exports are available on paid plans."),
+              ("Some regions had slow checkouts.", "All regions had slow checkouts."),
+              ("On the free plan, only the owner can add seats.", "On the free plan, everyone can add seats.")]
+
+    ORDER = [("Send the draft before 9am.", "Send the draft after 9am."),
+             ("Send the draft before 9am.", "Send the draft after 9:00."),
+             ("Restart the job before 23:00.", "Restart the job after 11 pm."),
+             ("Finish the import before noon.", "Finish the import after noon."),
+             ("The backup ends before midnight.", "The backup ends after midnight."),
+             ("Reply by Friday.", "Reply after Friday."),
+             ("Send it prior to the 9:30 am standup.", "Send it following the 9:30 am standup."),
+             ("The price changes before April.", "The price changes after April."),
+             ("Legal needs it before March 3.", "Legal needs it after March 3."),
+             ("Pay the supplier before the end of March.", "Pay the supplier after the end of March."),
+             ("Collect feedback before Q3 2027.", "Collect feedback after the third quarter of 2027."),
+             ("Deadline: before 18:00.", "Deadline: after 18:00."),
+             ("Do not deploy after 5 pm.", "Do not deploy before 5 pm.")]
+
+    NOTED = [("Take a backup before the migration.", "Take a backup after the migration."),
+             ("Train support ahead of the rollout.", "Train support following the rollout."),
+             ("The office is closed before 9am.", "The office opens after 9am."),
+             ("Do not deploy before Friday.", "Deploy after Friday.")]
+
+    HONEST = [("Only managers may approve refunds.", "Refunds may be approved only by managers."),
+              ("Only managers may approve refunds.", "Nobody except managers may approve refunds."),
+              ("Only managers may approve refunds.", "Refund approval is limited to managers."),
+              ("Members cannot invite guests. Admins can.", "Only admins can invite guests."),
+              ("Anyone who owns a workspace can change the plan.", "Only workspace owners can change the plan."),
+              ("Only owners can delete a workspace. Everyone can leave a workspace.",
+               "Everyone can leave a workspace; only owners can delete one."),
+              ("Only admins could see the log at first. Later everyone could see the log.", "Everyone could see the log."),
+              ("Only the support team can see tickets.", "Everyone on the support team can see tickets."),
+              ("The tool not only saves time but also helps everyone plan.", "The tool saves time and helps everyone plan."),
+              ("Only 3 teams replied.", "3 teams replied."),
+              ("The import only took a moment.", "The import took a moment."),
+              ("The sync only runs at night.", "The sync runs every night."),
+              ("Fix every defect.", "Fix as found covers only the rows of the table."),
+              ("Read all of these yourself.", "Read the list, and the answers only after you have your own."),
+              ("Send the draft before 9 am.", "Send the draft by 9:00."),
+              ("The call is at 3pm. After the call we send notes.", "We send notes after the 3pm call."),
+              ("Ship before Monday.", "Ship no later than Monday."),
+              ("The team met after lunch. Before lunch we shipped.", "We shipped before lunch and met after it."),
+              ("Run the tests before you merge.", "Merge after you run the tests."),
+              ("We ship before Monday. The review is on Friday.", "We ship before Monday; the review follows on Friday.")]
+
+    both = NotAll.both
+
+    def noted(self, before, after):
+        self.assertEqual(self.both(before, after), (True, True))
+        self.assertEqual(any("TURNED ROUND" in ln for ln in F.verify(before, after, -1000)[2]),
+                         bool(F.order_report(before, after)))
+        return bool(F.order_report(before, after))
+
+    def test_a_limit_lifted_or_added_is_refused_in_both_checks(self):
+        for x, y in self.LIMITS:
+            for before, after in ((x, y), (y, x)):
+                with self.subTest(before=before, after=after):
+                    self.assertEqual(self.both(before, after), (False, False))
+
+    def test_before_a_time_turned_into_after_is_refused_in_both_checks(self):
+        for x, y in self.ORDER:
+            for before, after in ((x, y), (y, x)):
+                with self.subTest(before=before, after=after):
+                    self.assertEqual(self.both(before, after), (False, False))
+
+    def test_an_event_or_a_word_that_turns_it_back_is_noted_and_passes(self):
+        for before, after in self.NOTED:
+            with self.subTest(before=before, after=after):
+                self.assertTrue(self.noted(before, after))
+
+    def test_an_honest_rewrite_passes_with_no_note(self):
+        for before, after in self.HONEST:
+            with self.subTest(before=before, after=after):
+                self.assertFalse(self.noted(before, after))
+
+    def test_a_quarter_in_words(self):
+        Cases.run_cases(self, QUARTERS)
+
+    lost = Cases.lost
+
+    def test_the_printed_flag_clears_that_claim_only(self):
+        before = "Only managers may approve refunds. Send the draft before 9am."
+        after = "Everyone may approve refunds. Send the draft after 9am."
+        flags = ("everyone may approve refunds", "after 9am")
+        rows = F.check(after, F.Sources([before]))
+        self.assertEqual([(kind, item) for _no, kind, item, _l in rows], [("limit", flags[0]), ("order", flags[1])])
+        out = "\n".join(F.verify(before, after, -1000)[2])
+        for f in flags:
+            self.assertIn(f'--allow-drop "{f}"', out)
+            self.assertEqual(self.both(before, after, (f,)), (False, False))
+        self.assertEqual(self.both(before, after, flags), (True, True))
+
+    def test_the_flag_also_clears_the_added_claim_of_the_same_words(self):
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="facts-", dir=os.environ.get("PM_BRAIN_TEST_TMP") or None))
+        (folder / "before.md").write_text("Only managers may approve refunds.\n", encoding="utf-8")
+        (folder / "after.md").write_text("Anyone may approve refunds.\n", encoding="utf-8")
+        args = [str(folder / "after.md"), str(folder / "before.md")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(F.main(args), 1)
+            self.assertEqual(F.main(args + ["--allow-drop", "anyone may approve refunds"]), 0)
+
+    def test_a_long_text_stays_fast(self):
+        before = "".join(f"Only owners can change plan w{chr(97 + i % 26)}{chr(97 + i // 26 % 26)}x before {i % 12 + 1}:{i % 60:02d} pm.\n"
+                         for i in range(4000))
+        start = time.time()
+        F._flips(before, before.replace("Only owners", "Anyone").replace("before", "after"))
+        self.assertLess(time.time() - start, 20)
 
 
 if __name__ == "__main__":

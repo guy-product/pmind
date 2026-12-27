@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- The de-slop fact checks refuse a limit lifted or added ("Only managers may approve refunds" to "Everyone may approve refunds") and "before" a clock time, weekday or date turned into "after" it. "Before the migration" turned into "after" prints a note. "The second quarter of 2027" now counts as Q2 2027, and "the first half" as H1. Changed on purpose: `--allow-drop` with the words shown
 - `/whats-open` lists an item from meeting notes as meeting notes, keeps unclear items off the numbered list, and shows one list with no headings in it
 - `/strategy-check` no longer stops on an empty `strategy.md`: it says so, offers the roadmap steps and goes on
 - `/notes` files a date or number with no subject as written, and says its subject is open
