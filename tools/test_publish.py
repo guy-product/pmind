@@ -232,6 +232,23 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(self.git(bare, "log", "--diff-filter=D", "--name-only", "--format=", "main"), "")
         self.assertEqual(self.git(bare, "rev-parse", "main^{tree}"), self.git(self.pm, "rev-parse", "main^{tree}"))
 
+    def test_an_uncut_changelog_stops_the_publish_and_a_cut_one_goes_out(self):
+        self.put("brain/core/VERSION", "0.1.9\n")
+        self.commit("brain/docs/CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n- New \\& old\n\n## 0.1.9 (2026-01-01)\n")
+        before = self.public()
+        rc, out = self.sh()
+        self.assertEqual((rc, self.public()), (1, before), out)
+        self.assertIn("cut a version first", out)
+        rc, out = self.sh(script="cut_version.sh")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual((self.pm / "brain/core/VERSION").read_text("utf-8"), "0.1.10\n")
+        self.assertRegex((self.pm / "brain/docs/CHANGELOG.md").read_text("utf-8"),
+                         r"^# Changelog\n\n## 0\.1\.10 \(\d{4}-\d\d-\d\d\)\n\n- New \\& old\n\n## 0\.1\.9 \(2026-01-01\)\n$")
+        rc, out = self.sh()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("Version 0.1.10", self.public())
+        self.assertIn("nothing to cut", self.sh(script="cut_version.sh")[1])
+
     def test_clean_publish_names_the_public_commit(self):
         self.commit("brain/docs/a.md", "one\n", "add a")
         self.commit("brain/docs/a.md", "two\n", "change a")
@@ -293,6 +310,13 @@ class PublishTest(unittest.TestCase):
         before = self.public()
         self.assertEqual(self.sh("nowhere")[0], 1)
         self.assertEqual(self.public(), before)
+
+    def test_plugin_repo_keeps_the_license_at_its_root(self):
+        rc, out = self.sh()
+        self.assertEqual(rc, 0, out)
+        for rel in ("LICENSE", "pmind/LICENSE"):
+            self.assertEqual((self.plug / rel).read_bytes(), (ROOT / "LICENSE").read_bytes())
+        self.assertIn("LICENSE", self.git(self.plug, "ls-files").split("\n"))
 
     def test_plugin_has_no_fixed_version(self):
         """Without one, Claude Code uses the commit, so every publish reaches installed copies."""

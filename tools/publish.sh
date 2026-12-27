@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Publish pmind, then the pmind plugin, in one run. For whoever publishes pmind: it is not part of a brain.
+# Run tools/cut_version.sh first: a CHANGELOG that still says "## Unreleased" stops the publish.
 # 1. Each local commit not yet public is copied onto origin/main with the same files and message.
 #    The local history itself never goes out. A merged side branch goes out as its merge commit; the scan
 #    still reads each of its commits.
@@ -113,6 +114,7 @@ if [ "$mode" = scan ]; then
 fi
 [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "commit your changes first"
 [ "$(git rev-parse HEAD)" = "$(git rev-parse main)" ] || fail "check out main first: the plugin is built from HEAD, and only main is scanned"
+! git show HEAD:brain/docs/CHANGELOG.md 2>/dev/null | grep '^## Unreleased' >/dev/null || fail "cut a version first: bash tools/cut_version.sh"
 bash "$root/tools/plugin_copy.sh" --check "$plugin"
 [ "$(git -C "$plugin" symbolic-ref -q --short HEAD)" = main ] || fail "check out main in $plugin first"
 git fetch -q origin

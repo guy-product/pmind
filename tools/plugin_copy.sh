@@ -11,12 +11,12 @@ check=; [ "${1:-}" = "--check" ] && { check=1; shift; }
 out="${1:?usage: plugin_copy.sh [--check] <plugin repo folder>}"
 git -C "$out" rev-parse --git-dir >/dev/null 2>&1 || { echo "plugin_copy: $out is not a git repo" >&2; exit 1; }
 git -C "$root" cat-file -e HEAD:brain/AGENTS.md || { echo "plugin_copy: run it from pmind, which keeps the brain in brain/" >&2; exit 1; }
-built=(pmind .claude-plugin README.md)
+built=(pmind .claude-plugin README.md LICENSE)
 stray="$(git -C "$out" -c core.quotePath=false ls-files -o --exclude-standard --full-name
-  git -C "$out" -c core.quotePath=false status --porcelain --untracked-files=no -- . "${built[@]/#/:!}" ':!LICENSE')"
+  git -C "$out" -c core.quotePath=false status --porcelain --untracked-files=no -- . "${built[@]/#/:!}")"
 [ -z "$stray" ] || { printf 'plugin_copy: %s has files or changes the build did not make; move them out first:\n%s\n' "$out" "$stray" >&2; exit 1; }
 [ -z "$check" ] || exit 0
-git -C "$out" rm -r -q -f --ignore-unmatch -- pmind .claude-plugin README.md LICENSE
+git -C "$out" rm -r -q -f --ignore-unmatch -- "${built[@]}"
 p="$out/pmind"
 mkdir -p "$p"
 git -C "$root" archive HEAD:brain | tar -x -C "$p"
@@ -27,6 +27,7 @@ cp -r "$kit/commands" "$p/commands"
 cp "$kit/README.md" "$out/README.md"
 rm -r "$kit"
 cp "$root/LICENSE" "$p/LICENSE"
+cp "$root/LICENSE" "$out/LICENSE"
 mkdir -p "$out/.claude-plugin"
 # The mods marketplace, with its paths under pmind/ and the pmind plugin itself first. The brain's own
 # file stays in pmind/.claude-plugin/: a brain set up from the plugin installs its mods from it.

@@ -68,7 +68,7 @@ Why `dontAsk`: in a `-p` run nobody answers a permission prompt. `dontAsk` denie
 
 ## Schedule it
 
-A weekly job runs on the first day of PERSONAL.md § Cadence settings, the `Work week:` row (default Monday to Friday, so Monday, as in the examples below). Another first day: change the day in the cron line (`1` is Monday, `0` Sunday), the launchd `Weekday` and the `-DaysOfWeek` value to match.
+A weekly job runs on the first day of PERSONAL.md § Cadence settings, the `Work week:` row (default Monday to Friday, so Monday, as in the examples below). Another first day: change the day in the cron line (`1` is Monday, `0` Sunday), the launchd `Weekday` and the `-DaysOfWeek` value to match. With a script-built done log, schedule the digest after the first `/load full` of the week, which builds the log.
 
 ### cron (Linux, macOS)
 

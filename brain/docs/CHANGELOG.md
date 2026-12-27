@@ -4,6 +4,14 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 
 ## Unreleased
 
+- The de-slop check of a cut also keeps one-word names ("Dana", "Acme", "EU") and short times ("7 days"). Cut one on purpose with `--allow-drop`
+- The session notes stay on when a shell `cd` leaves the brain or your home folder: the folder the session started in decides (context 0.4.7)
+- auto-title 0.2.7: "add a modal, the title should be X" and "keep the title bar visible" are about the page, not the session's title
+- A new brain can only fetch from the public repo: `deploy.sh` sets the push address of `upstream` to `no-push`. Step, for a brain made earlier: `git remote set-url --push upstream no-push`
+- `/start` offers the more-setup questions after the core ones
+- The size check starts from what the shipped files measure, so a warning is growth since. Step, to get the same: copy the `size-budget` rows of the new `personal/PERSONAL.md` § Check settings into yours
+- The reply check's receipt row is also off when `writing.deslop` is `on release`
+- Job runners no longer print what a run cost; `logs/jobs.jsonl` still holds it
 - The de-slop fact checks also refuse a plain "not", "never" or "unless" cut or added, "all plans except Free" said as "all plans", "some" said as "most", "fell 12%" said as "rose 12%", and "at least two" said as "at most two". "Smaller than 20 MB" as "under 20 MB", "12 or more" as "at least 12" and "15 minutes" as "15 min" now pass. Changed on purpose: `--allow-drop` with the words shown
 - `/connect`: Enter keeps the default Docs pick, a hidden kind you answer again shows again, and names in any alphabet print as written
 - `core/scripts/answer_check.py` reads a sentence that opens with a digit or a non-Latin letter as its own sentence, which needs its own source. `check_answer` counts only a file under `knowledge/`, `decisions/`, `source/`, `notes/` or `drafts/` as a source

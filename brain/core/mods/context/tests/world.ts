@@ -15,6 +15,8 @@ export const BRAIN = '/work/brain'
 
 export type World = {
   cwd?: string | (() => string)
+  /** The session's own folder when the shell has moved; `cwd` unless set. */
+  root?: string
   config?: Record<string, unknown> | string | null
   env?: Record<string, string>
   files?: Record<string, string>
@@ -54,7 +56,7 @@ export function engine(on: On, w: World = {}) {
   on('env.get', (_, e) => ({ value: env[e.name] }))
   const cwd = () => (typeof w.cwd === 'function' ? w.cwd() : w.cwd) ?? BRAIN
   on('session.cwd', () => ({ value: cwd() }))
-  on('session.root', () => ({ value: cwd() }))
+  on('session.root', () => ({ value: w.root ?? cwd() }))
   on('session.info', () => ({ value: { platform: w.platform ?? 'linux', isHosted: false } as never }))
   on('session.start', (_, e) => ({ cwd: e.cwd }) as never)
   on('clock.now', () => ({ value: Date.UTC(2026, 10, 29, 10, 0, 0) }))

@@ -54,7 +54,9 @@ CLAIMS. Two checks on what the rewrite asserts:
 
 LOST FACTS (verify). Proves a tightening pass removed words and lost no facts. A model does the
 cutting; this decides whether the cut was legitimate.
-  1. Facts survived: every number (a bare single digit, or "two" to "nine", aside), percent, date, ticket id, name, URL, file
+  1. Facts survived: every number (a single digit aside, unless it counts time or money: "7 days", "$5"; and "two" to
+     "nine"), percent, date, ticket id, name (one word too: "Dana", "Acme", "EU"; a word that opens a sentence only when
+     knowledge/org/team.md has it, and no weekday or month), URL, file
      path, code identifier and quoted string (4 words or more, and > lines) in BEFORE is still in AFTER
      (AGENTS.md: facts, numbers, names, tickets are never cut). Whole tokens, numbers and written dates by
      value. One-directional on purpose: a split bullet may repeat its subject.
@@ -2121,12 +2123,32 @@ def words(t: str) -> int:
     return len(WORD.findall(t))
 
 
+_TIME = re.compile(r"[ \t-]?(second|sec|minute|min|hour|hr|day|week|month|quarter|year)s?\b", re.I)
+# "7 days" said as "a week", "1 hour" as "an hour" or "hourly": the same length of time.
+_SAME_TIME = {("7", "day"): "week", ("3", "month"): "quarter"}
+
+
+def _time_unit(line: str, n):
+    """The unit of time a number counts ("7 days", "2-hour"), in the singular, or None."""
+    m = _TIME.match(line, n.end)
+    return m.group(1).lower() if m else None
+
+
+def _time_said(shown_full: str, after: str) -> bool:
+    """after gives this one-digit length of time in a word: "1 day" as "a day" or "daily", "7 days" as "a week"."""
+    m = re.match(r"(\d)" + _TIME.pattern, shown_full, re.I)
+    if not m:
+        return False
+    unit = m.group(2).lower() if m.group(1) == "1" else _SAME_TIME.get((m.group(1), m.group(2).lower()))
+    return bool(unit) and re.search(rf"(?i)\b(?:{unit}|{'dai' if unit == 'day' else unit}ly)\b", after) is not None
+
+
 def value_facts(text: str, before=True):
     """Numbers and dates by value: ({shown: (kind, values, with its unit)}, every value, [(y, m, d)], {(quarter, year)}).
 
     before: the text facts may not leave. Its code spans are left to the ident pattern, and a bare
     single digit is left out: it is usually "one bullet, one idea" prose, and demanding its survival
-    would block every legitimate rewrite. $5, 5x and 3k stay in. The after text gives every value."""
+    would block every legitimate rewrite. $5, 5x, 3k and "7 days" stay in. The after text gives every value."""
     facts, values, dates, quarters = {}, set(), [], set()
     heads = table_heads(text.splitlines())
     for i, line in enumerate(text.splitlines()):
@@ -2162,7 +2184,7 @@ def value_facts(text: str, before=True):
             if n.suf in ("st", "nd", "rd", "th"):
                 dates.append((None, None, int(n.core)) if n.core.isdigit() else (None, None, None))
                 facts[n.shown] = ("date", [(None, None, int(n.core))] if n.core.isdigit() else [], n.shown)
-            elif not n.few and (len(n.raw) > 1 or n.cur or n.pct or n.suf == "x" or 1 not in n.by):
+            elif not n.few and (len(n.raw) > 1 or n.cur or n.pct or n.suf == "x" or 1 not in n.by or _time_unit(work, n)):
                 facts[n.shown] = ("pct" if n.pct else "number", n.keys, f"{n.shown} {n.unit}" if n.unit else n.shown)
     return facts, values, dates, quarters
 
@@ -2210,7 +2232,7 @@ def lost_values(before: str, after: str):
         if shown in have:
             continue
         if kind in ("number", "pct"):
-            ok = bool(key & values)
+            ok = bool(key & values) or _time_said(full, after)
         elif isinstance(key, tuple):
             ok = any(q == key[0] and (key[1] is None or y == key[1] or (y is None and str(key[1]) in values))
                      for q, y in quarters)
@@ -2326,6 +2348,36 @@ def name_set(text: str, known=None):
                 continue
             out.add(run)
     return out
+
+
+# Regions written in capitals. Other capitals (API, SSO) are as often a describing word a cut may take.
+REGION = re.compile(r"\b(?:EU|EEA|UK|US|USA|UAE|EMEA|APAC|LATAM|DACH|ANZ)\b(?!\$)")
+_SAME_REGION = {"EU": "europe", "US": "america", "USA": "america", "UK": "britain"}
+_CALENDAR = set(MONTHS) | {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+                          "mon", "tue", "tues", "wed", "thu", "thurs", "fri", "sat", "sun"}
+_NO_ONE_WORD = _CALENDAR | LEAD | {"what", "which", "where", "who", "why", "how", "now", "next", "later", "out", "de", "ask", "note"}
+
+
+def one_word_names(text: str, known=None) -> set:
+    """One-word names, read as the added-facts direction reads them: a capitalised word mid-sentence, or a known name.
+    A word the text also writes in lower case ("the Export button", "export") is no name, nor is a weekday, a month or a section's name after "§"."""
+    names = known_names() if known is None else known
+    lowers = set(re.findall(rf"\b[{_LO}][{_LO}'’]*\b", text))
+    out = {item for _no, kind, item, _key, _line in extract(re.sub(r"§ ?\S+", "§", text), names) if kind == "name" and len(item.split()) == 1}
+    out = {w for w in out if w.lower() not in _NO_ONE_WORD and (w.lower() not in lowers or w.lower() in names)}
+    bare = FACT_IDENT.sub(" ", FACT_PATH.sub(" ", URL.sub(" ", text)))
+    return out | set(REGION.findall(bare))
+
+
+def name_held(name: str, after: str) -> bool:
+    """The one-word name is in after, in any case; a region also spelled out ("EU" as "Europe")."""
+    if name in _SAME_REGION or REGION.fullmatch(name):  # "us" is no US
+        same = _SAME_REGION.get(name)
+        dotted = ".".join(name)
+        return stands_in(name, after) or dotted in after or bool(same and same in after.lower())
+    if name == "Free" and re.search(r"(?i)\bpaid\b", after):  # "all plans except Free": "every paid plan"
+        return True
+    return stands_in(name.lower(), after.lower(), "name")
 
 
 # Ordinary words a hype title capitalises ("Group By Is Here!", "Welcome ... Today!"): never a name there.
@@ -2461,6 +2513,7 @@ def verify(before: str, after: str, floor: float = DEFAULT_FLOOR, allow_drop=(),
             return holds_code(path_key(_norm(v)), after_paths)
         return holds_code(_norm(v), after_n) if kind == "ident" else stands_in(_norm(v), after_n, kind)
     gone = {kind: {v: v for v in vs if not held(kind, v)} for kind, vs in fb.items()}
+    gone.setdefault("name", {}).update({v: v for v in one_word_names(before) if not name_held(v, after_n)})
     for kind, vs in lost_values(before, after).items():
         gone.setdefault(kind, {}).update(vs)
     for claim, msg, _shown, how in _flips(before, after):

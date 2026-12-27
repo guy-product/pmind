@@ -112,7 +112,7 @@ Every mod finds the file the same way, first hit wins:
 
 ## Where a mod acts
 
-- The gate and the context mod's session notes act when the session folder is the brain root, a folder below it, or your home folder itself. A folder below home that is not in the brain is outside. reply-check acts in the brain root and below it only
+- The gate and the context mod's session notes act when the session folder is the brain root, a folder below it, or your home folder itself. A folder below home that is not in the brain is outside. The session folder is where the session started, or where `/cd` or a worktree move took it; a shell `cd` does not change it. reply-check acts in the brain root and below it only
 - The pointer from `--register` lets a session outside the brain find the config; it does not turn the gate on there. In your other projects the gate denies nothing, asks nothing, answers no permission dialog and writes nothing
 - The gate does not guard the brain's files from a session in another folder. Open the session in the brain, or in your home folder, for work on them
 - To have these mods act in every project, set `"scope": "global"` under `"overrides"` and run `make_config.py`. The gate then answers permission dialogs in every project too

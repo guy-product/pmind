@@ -9,6 +9,8 @@ export type Fake = {
   now: number
   platform: string | undefined
   cwd: string | null
+  /** The session's own folder when the shell has moved; `cwd` unless set. */
+  root: string | null
   runs: string[][]
   logs: string[]
   toasts: string[]
@@ -17,13 +19,14 @@ export type Fake = {
   $: any
 }
 
-export function fake(opts: Partial<Pick<Fake, 'env' | 'now' | 'platform' | 'cwd' | 'run'>> = {}): Fake {
+export function fake(opts: Partial<Pick<Fake, 'env' | 'now' | 'platform' | 'cwd' | 'root' | 'run'>> = {}): Fake {
   const f: Fake = {
     files: new Map(),
     env: { HOME: TEMP_HOME, USERPROFILE: TEMP_HOME, ...(opts.env ?? {}) },
     now: opts.now ?? Date.UTC(2026, 10, 29, 10, 0, 0),
     platform: 'platform' in opts ? opts.platform : 'linux',
     cwd: opts.cwd ?? null,
+    root: opts.root ?? null,
     runs: [],
     logs: [],
     toasts: [],
@@ -59,6 +62,7 @@ export function fake(opts: Partial<Pick<Fake, 'env' | 'now' | 'platform' | 'cwd'
       info: async () => (f.platform === undefined ? {} : { platform: f.platform }),
       id: async () => 'session-1',
       cwd: async () => f.cwd,
+      root: async () => f.root ?? f.cwd,
     },
     process: {
       run: async (argv: string[]) => {

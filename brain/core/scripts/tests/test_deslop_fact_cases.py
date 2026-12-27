@@ -347,7 +347,10 @@ class NotAll(unittest.TestCase):
     def test_a_part_said_as_not_all_or_a_limited_plural_is_no_flip(self):
         for before in self.PARTLY:
             with self.subTest(before=before):
-                self.assertEqual(self.both(before, "Not all plans include SSO."), (True, True))
+                # The claim is not turned. Cutting the plan's name is a lost name, let through here.
+                self.assertEqual(F._universal_flips(before, "Not all plans include SSO."), [])
+                self.assertEqual(F.verify(before, "Not all plans include SSO.", -1000, ["Free"])[1], 0)
+                self.assertTrue(self.both(before, "Not all plans include SSO.")[1])
         for after in self.LIMITED:
             with self.subTest(after=after):
                 self.assertEqual(F._universal_flips("Not all plans include SSO.", after), [])

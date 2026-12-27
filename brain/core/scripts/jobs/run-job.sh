@@ -120,6 +120,6 @@ printf '{"job":"%s","start":"%s","wall_s":%s,"exit":%s,"status":"%s","subtype":%
   "$JOB" "$START_ISO" "$WALL" "$RC" "$STATUS" "$SUBTYPE" "$ISERR" "$COST" "$DUR" "$TURNS" "$SESSION" "logs/$(basename "$OUT")" >> "$LOGS/jobs.jsonl"
 [ -s "$ERR" ] || rm -f "$ERR"
 
-echo "$JOB: $STATUS, cost \$$COST, ${WALL}s, log $OUT"
+echo "$JOB: $STATUS, ${WALL}s, log $OUT"
 [ "$STATUS" = "ok" ] || exit 1
 exit 0
