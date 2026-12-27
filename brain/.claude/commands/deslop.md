@@ -32,7 +32,7 @@ Brain root: [`load.md`](./load.md). Python: `python3` on Mac and Linux, `py -3` 
 
 ## Frozen text
 
-Frozen text (PERSONAL.md § Frozen text) stays byte for byte, a teammate's quote too: word for word, named, never paraphrased or dropped; only its lead-in may go. The rest of the file frozen: cut the changing section alone (stage 4a). Editing the owner's own document: Ref § The owner's own text first. A text that already passed: Ref § Edits after a pass.
+Frozen text (PERSONAL.md § Frozen text) stays byte for byte, a teammate's quote too: word for word, named, never paraphrased or dropped; only its lead-in may go. The rest of the file frozen: cut the changing section alone (stage 4a). Editing the owner's own document: Ref § The owner's own text first. A text that already passed: Ref § Edits after a pass. Asked "was this deslopped?": one line first that answers, `final text only` too ("yes, but two lines were added after"), then finish what is missing.
 
 ## The stages
 
