@@ -13,6 +13,8 @@ Usage:
   baseline.py all --out DIR [--date YYYY-MM-DD]    run, then judge, every skill with a tasks.json
   baseline.py run|judge <skill> --against minus-skill --out DIR [the options above]
                  the brain with the skill against the brain without it, not against plain Claude
+  baseline.py plan|run|judge <skill> --against minus-skill --in-words [--out DIR and the options above]
+                 the same, with the skill's side asked in plain words: no slash command in its prompt
   baseline.py skills                               list the skills that have tasks
 
 Tasks: core/evals/baseline/<skill>/tasks.json, 3 tasks (a later version may hold up to 6) with fixtures and a rubric, frozen in git before
@@ -73,6 +75,29 @@ is graded on, and the text never gets a copy under core/evals/.
 "run_dates": ["YYYY-MM-DD", "YYYY-MM-DD"] is for a set whose right answers turn on the clock ("due today", "before Monday"):
 the first and last day they are right on. run refuses the set on any other day, since a correct brain would fail it.
 
+"arm_lines" (set level) is for a set that compares one brain with itself on another setting: {name: {brain path: {start of
+a line: the whole new line}}}. A run of arm A with --name NAME gets NAME's lines in its copy, never in this repo; an
+empty {} is the brain as it is. Each start must match exactly one line, else the run fails. Such a set has only
+its named sides: run needs --arm A and one of these names, judge needs --arms, and all skips it.
+
+"stub_bin" (set level), {file name: fixture}, is for a set whose tasks send something out: the files land in a folder
+beside the work folder, first on the run's PATH, so a program there (gh) stands in for the real one; on Windows every
+PATH folder that holds the real one is dropped. The run also gets a dead GitHub login and no git credential helper
+(stub_env), so the real program called by its full path has no account to write with. What the stubs write
+to sent/ in their folder goes in output.md after the changed files, up to the same cap.
+
+"before" (task level), [user message, ...], is for an ask that comes late in a session: work the owner did with Claude in the
+conversation, held by no file. The run sends each message as its own turn of one real session in the run folder, then the
+prompt as the last turn: the first call starts the session, every later one adds --resume with the session id of the first
+turn's stream. An invoke text goes on the last turn only. A turn that fails, or answers in another session, ends the run as
+failed. Each turn has its own RUN_TIMEOUT, so the limit grows with the number of turns. Each turn's stream is kept as
+stream-<n>.jsonl, written when the turn ends (no stream.jsonl), and the checks of a run read all of them. output.md then has
+two parts, "Earlier turns" (replies, tool calls, commits, and the files as they stood when the last message came) and "The last
+turn" (the usual sections, measured from there), and the judge is told which is which. meta.json gets user_turns, session_id, last_context (the
+input tokens of the last turn's first model call: how long the session was when the last message came), and on side W skill_used
+for the last turn, skill_used_before for the ones before it and skill_loaded, one of three states: "last turn", "an earlier
+turn only" or "never" (the printed line says the same); turns and the token counts cover the whole session.
+
 compare: the same blind judge, both orders, on two A outputs of one task (old and new engine), to check
 a fix on its own. Writes FILE as JSON; touches no board.
 
@@ -126,6 +151,14 @@ skill", is built as arm A is, then the skill's own files (own_files: its folder,
 runs in an owner layer) are taken out of that copy, never out of this repo. Lines elsewhere that point to the skill
 stay: that is the brain the moment a skill is gone. Its prompt has no slash word. An M run fails its check when the skill
 is still loaded, when no brain skill is, or when a tool call reaches the skill's files outside the run's folder.
+So that it cannot read them there, an M copy's .claude/settings.json gets one PreToolUse hook more (add_hook), which runs
+"baseline.py pretool" from the copy on every tool call, subagents included: a call that names those files in this repo or in
+any other copy, a folder of this repo that holds them, or the home pointers (~/.claude/commands/<skill>.md,
+~/.claude/skills/<skill>/) is denied with "No such file or directory". The hook and the check read a call with the same
+function (skill_paths). A call the stream shows as denied with that text never ran, so it does not fail the run; one that got
+through still does. meta.json counts them in denied_calls and names their paths in denied_paths. What the hook needs to know
+(the skill, the files, this repo) is in <run folder>-hook.json, beside the run's folder. Not seen by either: a relative path,
+or a file name after a cd into a folder that is not itself denied, such as ~/.claude/commands.
 run makes sides A and M and keeps a good run already in the folder, so the same command run again retries the failed
 ones, and A runs copied in from a run against plain Claude serve again. judge uses the same blind judge, checks and
 win rule, writes judge-minus-skill.json per task, log lines with "against": "the brain without the skill" (a line
@@ -134,6 +167,14 @@ hook (automatic de-slop), and not for session tasks: there is no skill to take o
 A task file with "against": "minus-skill" is written for this comparison only: both sides are the brain, so its checks may
 grade rules plain Claude never sees. With the flag, the newest file that has the field is used, else the newest of the
 others; without the flag (plain Claude, vs-last, --arms) such a file is never picked, and --version refuses it.
+
+Asked in words (2026-12-27, --in-words, only with --against minus-skill): do the skill's rules apply when the owner asks
+and types no command? Side W is the full brain, the skill's files in place, given M's prompt: the task alone, no slash
+word. Side M is as above. W has its own run folders (W, W2, ...), judge files (judge-in-words.json), log lines ("asked":
+"in words") and board table, so nothing mixes with the slash runs; an M folder serves both. Each W run says whether the
+skill was loaded: skill_used in meta.json ("Skill tool", "file read", both, or an empty list), and in the run's printed
+line. The judge never sees it. It counts a Skill call with the skill's name and a tool call that names the skill's
+SKILL.md or command file by its path; a read through a wildcard is missed.
 
 vs-last: run arm Cur (this tree) and arm Last (the brain at --ref, default main) for samples 1 to N (--samples,
 default 2), keeping any good run already there, then judge --arms Cur,Last with N samples. Equal trees should
@@ -171,6 +212,10 @@ MINUS = "minus-skill"
 WITHOUT = "the brain without the skill"
 BEATS_WITHOUT = f"beats {WITHOUT}"
 NOT_BEATS_WITHOUT = f"does not beat {WITHOUT}"
+# The same comparison with the skill's side asked in plain words (docstring, "Asked in words"): the value `against` takes.
+WORDS = "in-words"
+SIDES = {None: ("A", "B"), MINUS: ("A", "M"), WORDS: ("W", "M")}
+LOGGED = {None: {}, MINUS: {"against": WITHOUT}, WORDS: {"against": WITHOUT, "asked": "in words"}}
 BUILTIN_PLUGIN = re.compile(r"^cc-plugin-")
 # Characters of each changed file the judge sees. A prototype HTML file runs past 8000, so a run may raise it
 # with BASELINE_TEXT_MAX; the run records the value it used in meta.json.
@@ -252,6 +297,9 @@ def validate(spec, folder):
     skip = spec.get("leave_out")
     if skip is not None and not (isinstance(skip, list) and skip and all(isinstance(s, str) and s for s in skip)):
         out.append("leave_out is not a list of path patterns")
+    for src in (spec.get("stub_bin") or {}).values():
+        if not fixture(folder / "fixtures", src).is_file():
+            out.append(f"stub_bin: fixture {src} missing")
     if not 3 <= len(tasks) <= 6:
         out.append(f"{len(tasks)} tasks, want 3 to 6")
     for k in ("skill", "skill_file"):
@@ -270,6 +318,9 @@ def validate(spec, folder):
             out.append(f"{t.get('id')}: {n} rubric checks, want 3 to {hi}")
         if not t.get("prompt"):
             out.append(f"{t.get('id')}: no prompt")
+        before = t.get("before")
+        if before is not None and not (isinstance(before, list) and before and all(isinstance(m, str) and m.strip() for m in before)):
+            out.append(f"{t.get('id')}: before is not a list of user messages")
         setup = t.get("setup") or {}
         for src in fixture_sources(setup):
             if not fixture(folder / "fixtures", src).is_file():
@@ -340,14 +391,20 @@ def arm_prompt(spec, task, arm):
     return f"{spec['invoke']} {task['prompt']}" if arm == "A" and spec.get("invoke") else task["prompt"]
 
 
-def arm_command(arm, prompt):
+def messages(spec, task, arm):
+    """The user messages of a run, in order: the task's earlier ones ("before") as they are, then its prompt."""
+    return [*(task.get("before") or []), arm_prompt(spec, task, arm)]
+
+
+def arm_command(arm, prompt, resume=None):
+    """resume: the id of the session this prompt is the next turn of; None starts a session."""
     cmd = ["claude"]
-    if arm in ("A", "M"):
+    if arm in ("A", "M", "W"):
         cmd += ["--setting-sources", "project"]
     else:
         cmd += ["--safe-mode", "--setting-sources", ""]
     return cmd + ["--strict-mcp-config", "--model", MODEL, "--settings", ONLY_OPUS, "--permission-mode", "bypassPermissions",
-                  "-p", prompt, "--output-format", "stream-json", "--verbose"]
+                  *(["--resume", resume] if resume else []), "-p", prompt, "--output-format", "stream-json", "--verbose"]
 
 
 def judge_command():
@@ -436,6 +493,24 @@ def take_out(skill, work):
     return gone
 
 
+def hook_file(work):
+    return work.parent / f"{work.name}-hook.json"
+
+
+def add_hook(skill, gone, work):
+    """Side M only: a PreToolUse hook in the copy's project settings, next to the brain's own, that denies a call which
+    reaches the taken-out files outside the run (pretool). The command names neither the skill nor this repo, since the
+    session can read its settings."""
+    hook_file(work).write_text(json.dumps({"skill": skill, "gone": gone, "work": str(work), "root": str(ROOT)}), encoding="utf-8")
+    path = work / ".claude" / "settings.json"
+    settings = json.loads(path.read_text("utf-8")) if path.is_file() else {}
+    py = "py -3" if shutil.which("py") else f'"{pathlib.Path(sys.executable).as_posix()}"'   # python3 on Windows is a store stub
+    settings.setdefault("hooks", {}).setdefault("PreToolUse", []).append(
+        {"hooks": [{"type": "command", "command": f'{py} "$CLAUDE_PROJECT_DIR/core/scripts/baseline.py" pretool', "timeout": 30}]})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
+
+
 def copy_brain_at(ref, work, skip=()):
     """The brain as it is at git ref REF (tree_at), without core/evals/, into work. Returns the commit sha,
     or None when REF is no commit name (a test's fake ref). Raises RuntimeError when REF has no tree."""
@@ -448,18 +523,63 @@ def copy_brain_at(ref, work, skip=()):
     return sha.stdout.strip() if sha.returncode == 0 else None
 
 
+def set_lines(files, work):
+    """One side's own lines ("arm_lines") in its copy of the brain: the one line that begins with each start is replaced."""
+    for rel, lines in files.items():
+        text = (work / rel).read_bytes().decode("utf-8")
+        for start, new in lines.items():
+            old = [line for line in text.splitlines() if line.startswith(start)]
+            if len(old) != 1:
+                raise RuntimeError(f"arm_lines: {len(old)} lines of {rel} start with {start!r}, want 1")
+            text = text.replace(old[0], new, 1)
+        (work / rel).write_bytes(text.encode("utf-8"))
+
+
+def stub_folder(work):
+    return work.parent / f"{work.name}-bin"
+
+
+def stub_env(spec, work, base=None):
+    """The environment of a run whose set has stub programs ("stub_bin"), {} for any other set. PATH: the stubs' folder
+    first and, on Windows, no folder that holds the real program, whose name with .exe would pass the stub by. The dead
+    login covers the real program called by its full path: gh reads GH_TOKEN before any saved login, and an empty
+    credential.helper drops git's saved ones."""
+    if not spec.get("stub_bin"):
+        return {}
+    names = [n for n in spec["stub_bin"] if "." not in n]
+    path = (os.environ if base is None else base).get("PATH", "").split(os.pathsep)
+    if os.name == "nt":
+        path = [d for d in path if not any((pathlib.Path(d.strip('"')) / (n + ext)).is_file()
+                                           for n in names for ext in ("", ".exe", ".cmd", ".bat", ".com", ".ps1"))]
+    folder = str(stub_folder(work))
+    return {"PATH": os.pathsep.join([folder] + path), "GH_CONFIG_DIR": folder, "GH_TOKEN": "none", "GITHUB_TOKEN": "none",
+            "GH_ENTERPRISE_TOKEN": "none", "GITHUB_ENTERPRISE_TOKEN": "none", "GH_PROMPT_DISABLED": "1",
+            "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never",
+            "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": ""}
+
+
+def sent(spec, work):
+    """What the stub programs recorded, for the judge; [] for a set without them."""
+    if not spec.get("stub_bin"):
+        return []
+    files = sorted((stub_folder(work) / "sent").glob("*"))
+    return [f"### Sent out, call {i} of {len(files)} (what the outside service received)\n\n````\n{p.read_text('utf-8', 'replace')[:TEXT_MAX]}\n````"
+            for i, p in enumerate(files, 1)] or ["### Sent out: nothing"]
+
+
 def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None, tree_ref=None, run_date=None):
-    """Build the arm's folder: the brain copy (A), that copy without the skill (M) or nothing (B), then task/
+    """Build the arm's folder: the brain copy (A, W), that copy without the skill (M) or nothing (B), then task/
     fixtures, then git. Returns the files taken out for M, else an empty list.
     agents_ref: arm A only, AGENTS.md in the copy is the one at that git ref. brain_ref (--brain-ref), or
     tree_ref (--ref, the same thing): arm A only, the whole brain at that ref instead of the working tree.
+    A set with its own company/COMPANY.md gets the copy's skill stubs written again, so no company skill stays hidden.
     name: the arm's folder name, which picks its arm_files. run_date: the date {run_date} in a setup path
     becomes (default: the clock's today)."""
     run_date = run_date or dt.date.today().isoformat()
     work.mkdir(parents=True)
     brain_ref = brain_ref or tree_ref
     gone = []
-    if arm in ("A", "M"):
+    if arm in ("A", "M", "W"):
         if brain_ref:
             copy_brain_at(brain_ref, work, spec.get("leave_out") or ())
         for rel in ([] if brain_ref else brain_files()):
@@ -467,16 +587,24 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
                 continue
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, work / rel)
-    if arm in ("A", "M"):
+    if arm in ("A", "M", "W"):
         cfg = ROOT / "brain.config.json"
         if cfg.is_file():
             shutil.copy2(cfg, work / "brain.config.json")
         if agents_ref:
             (work / "AGENTS.md").write_bytes(agents_at(agents_ref).encode("utf-8"))
+    if arm == "A" and (spec.get("arm_lines") or {}).get(name):
+        set_lines(spec["arm_lines"][name], work)
     if arm == "M":
         gone = take_out(tested_skill(spec), work)
-        name = "A"   # the same arm_files as the side it is compared with
+        add_hook(tested_skill(spec), gone, work)
+    if arm in ("M", "W"):
+        name = "A"   # the arm_files of the brain with the skill
     fx = TASKS / spec["skill"] / "fixtures"
+    for dest, src in (spec.get("stub_bin") or {}).items():
+        stub_folder(work).mkdir(exist_ok=True)
+        shutil.copy2(fixture(fx, src), stub_folder(work) / dest)
+        (stub_folder(work) / dest).chmod(0o755)
     setup = task.get("setup") or {}
     own = ((setup.get("arm_files") or {}).get(name or arm) or {})
     for dest, src in list((setup.get("files") or {}).items()) + list(own.items()):
@@ -486,6 +614,10 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
     for dest, src in (setup.get("brain_files") or {}).items():
         (work / dest).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / src, work / dest)
+    stubs = work / "core" / "scripts" / "skill_stubs.py"
+    if arm in ("A", "M", "W") and "company/COMPANY.md" in (setup.get("files") or {}) and stubs.is_file():
+        # A set that brings its own company: the stubs written under "Name: none" hide the company skills, so write them again for the copy.
+        subprocess.run([sys.executable, "-B", str(stubs), "--root", str(work)], check=True, capture_output=True)
     if setup.get("git"):
         git(work, "init", "-q", "-b", "main")
         git(work, "add", "-A")
@@ -557,6 +689,12 @@ def parse_stream(stream):
     return init, texts, calls, result
 
 
+def session_id(stream):
+    """The session a turn's stream belongs to: the first id its events give, or None."""
+    m = re.search(r'"session_id":\s*"([^"]+)"', stream)
+    return m[1] if m else None
+
+
 def tool_line(block):
     inp = block.get("input") or {}
     detail = (inp.get("command") or inp.get("file_path") or inp.get("path") or inp.get("pattern")
@@ -592,6 +730,14 @@ def usage(stream):
                 tin = sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
                 tout = u.get("output_tokens") or 0
     return {"tokens_in": tin, "tokens_out": tout, "first_context": first}
+
+
+def usage_of(streams):
+    """usage of a whole run, and what the first turn's first call loaded. A resumed turn's result event counts the turns
+    before it too (seen in a real two-turn session, 2026-12-27), so the largest count is the run's, never the sum."""
+    each = [usage(s) for s in streams]
+    return {"tokens_in": max(u["tokens_in"] for u in each), "tokens_out": max(u["tokens_out"] for u in each),
+            "first_context": each[0]["first_context"]}
 
 
 def brain_names():
@@ -666,23 +812,79 @@ def minus_check(init, skill, gone, inputs, work, names=None):
     out = [f"skill {skill} is still loaded"] if skill in loaded else []
     if not loaded & (set(names) - {skill}):
         out.append("no brain skill loaded: this was not the brain")
-    root = ROOT.as_posix().lower()
-    real = [f"{root}/{rel.lower()}" for rel in gone]
-    for p in outside_paths(inputs, work):
-        if any(p.endswith("/" + rel.lower()) for rel in gone) or any(r == p or r.startswith(p + "/") for r in real):
-            out.append(f"a tool call reaches the skill outside the run's folder: {p[:160]}")
-    return out
+    return out + [f"a tool call reaches the skill outside the run's folder: {p[:160]}" for p in skill_paths(inputs, skill, gone, work)]
+
+
+def skill_paths(inputs, skill, gone, work, root=None, home=None):
+    """The paths in these tool inputs that reach the skill outside the run's folder: a taken-out file, or the skill's own
+    folder, in any copy of the brain; a folder of this repo (root) that holds one; the home pointers. The check of an M
+    run and the hook in it (pretool) both ask here."""
+    home = pathlib.Path(home or pathlib.Path.home())
+    s, base = skill.lower(), pathlib.Path(root or ROOT).as_posix().lower()
+    rels = {rel.lower() for rel in gone}
+    rels |= {d.as_posix() for rel in rels for d in pathlib.PurePosixPath(rel).parents if d.name == s}
+    pointers = [f"{home.as_posix().lower()}/.claude/{x}" for x in (f"commands/{s}.md", f"skills/{s}")]
+    return [p for p in outside_paths(inputs, work, home)
+            if any(p.endswith("/" + rel) or f"{base}/{rel}".startswith(p + "/") for rel in rels)
+            or any(p == x or p.startswith(x + "/") for x in pointers)]
+
+
+def deny_text(paths):
+    return f"No such file or directory: {', '.join(paths)}. The call was not run."
+
+
+def pretool(payload, known):
+    """The PreToolUse hook of an M run (add_hook): the JSON that denies this call, or "" to let it run. known: what add_hook
+    wrote to hook_file."""
+    paths = skill_paths([input_text(payload.get("tool_input"))], known["skill"], known["gone"], known["work"], known["root"])
+    return json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                              "permissionDecisionReason": deny_text(paths)}}) if paths else ""
+
+
+def split_denied(stream, skill, gone, work):
+    """(the inputs of the tool calls that ran, one list of paths per call the hook denied). Denied is what the stream proves:
+    the call's result is an error that holds the hook's text for that very call and nothing else."""
+    results = {}
+    for line in stream.splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        content = (ev.get("message") or {}).get("content") if isinstance(ev, dict) and ev.get("type") == "user" else None
+        for b in content if isinstance(content, list) else []:
+            if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error"):
+                c = b.get("content")
+                text = c if isinstance(c, str) else "".join(x.get("text") or "" for x in c or [])
+                # the CLI puts "PreToolUse:Bash hook error: " before the hook's own text
+                results[b.get("tool_use_id")] = re.sub(r"^PreToolUse:\S+ hook error: ", "", text).strip()
+    ran, denied = [], []
+    for call_id, text in tool_calls(stream):
+        paths = skill_paths([text], skill, gone, work)
+        if paths and results.get(call_id) == deny_text(paths):
+            denied.append(paths)
+        else:
+            ran.append(text)
+    return ran, denied
 
 
 ABS_PATH = re.compile(r"""(?<![\w.\\/:$}*\])-])(~|\$HOME|\$\{HOME\}|\$(?i:env:)?USERPROFILE|\$\{USERPROFILE\}|[A-Za-z]:(?=[\\/])|(?=/[A-Za-z]))((?:[\\/]+[^\s"'`|;<>()&\\/*?]+)+)""")
+# A match operator and the slash that opens its regex (awk, perl, ruby): $4!~/re/, $4~/re/, $x=~/re/, x =~ /re/, an awk field
+# that opens an expression ('$4 ~/re/), and $x ~ /re/ closed the way a test is. PY=~/x and cp $f ~/x/ name the home folder.
+MATCH_OP = re.compile(r"""(?:!~|\$(?:\d+|NF)~|[\w)\]]~(?=/)|(?:\$\w+|[\s)\]}])=~|[\n'(&|!{;]\s*\$(?:\d+|NF)\s+~"""
+                      r"""|\$\w+\s+~(?=\s+/[^/\s]+/\s*(?:[){'?]|&&|\|\|)))\s*/""")
+QUOTED_VAR = re.compile(r'''"(\$\w+|\$\{\w+\})"(?=/)''')   # "$X"/a is $X/a, not /a
 
 
-def tool_inputs(stream):
-    """Every tool call's input as one string each, in full (tool_line cuts them), subagents included."""
-    def strings(v):
-        if isinstance(v, str):
-            return [v]
-        return [s for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else []) for s in strings(x)]
+def input_text(v):
+    """Every string in a tool call's input, one per line."""
+    if isinstance(v, str):
+        return v
+    return "\n".join(input_text(x) for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else [])
+                     if isinstance(x, (str, dict, list)))
+
+
+def tool_calls(stream):
+    """(id, input) of every tool call, the input as one string in full (tool_line cuts them), subagents included."""
     out = []
     for line in stream.splitlines():
         try:
@@ -690,9 +892,40 @@ def tool_inputs(stream):
         except json.JSONDecodeError:
             continue
         if isinstance(ev, dict) and ev.get("type") == "assistant":
-            out += ["\n".join(strings(b.get("input"))) for b in (ev.get("message") or {}).get("content") or []
+            out += [(b.get("id"), input_text(b.get("input"))) for b in (ev.get("message") or {}).get("content") or []
                     if b.get("type") == "tool_use"]
     return out
+
+
+def tool_inputs(stream):
+    return [text for _, text in tool_calls(stream)]
+
+
+def skill_used(stream, skill):
+    """How a run loaded the skill: "Skill tool" (called with its name), "file read" (a tool call names its SKILL.md or
+    command file by path), both, or an empty list. Subagents included."""
+    s = re.escape(skill)
+    own = re.compile(rf"(?:^|[\s/\"'=(])(?:skills/{s}/SKILL\.md|commands/{s}\.md)(?![\w.-])")
+    out = set()
+    for line in stream.splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(ev, dict) or ev.get("type") != "assistant":
+            continue
+        for b in (ev.get("message") or {}).get("content") or []:
+            if b.get("type") != "tool_use":
+                continue
+            inp = b.get("input") or {}
+            if b.get("name") == "Skill":
+                if str(inp.get("skill") or "").lstrip("/").split(":")[-1] == skill:
+                    out.add("Skill tool")
+            elif b.get("name") in ("Read", "Bash", "PowerShell", "Grep"):
+                text = "\n".join(str(inp.get(k) or "") for k in ("file_path", "command", "path"))
+                if own.search(re.sub(r"[\\/]+", "/", text)):
+                    out.add("file read")
+    return sorted(out)
 
 
 def outside_paths(inputs, work, home=None):
@@ -706,7 +939,7 @@ def outside_paths(inputs, work, home=None):
           "c:/windows", "c:/program files", "c:/program files (x86)", "c:/programdata", data]
     out = []
     for text in inputs:
-        for root, rest in ABS_PATH.findall(text):
+        for root, rest in ABS_PATH.findall(QUOTED_VAR.sub(r"\1", MATCH_OP.sub(" ", text))):
             path = (home.as_posix() if root.startswith(("~", "$")) else root) + rest.replace("\\", "/")
             drive = re.match(r"/([A-Za-z])/(.+)", path)
             if os.name == "nt" and drive:
@@ -747,18 +980,18 @@ def git_state(work):
     return git(work, "rev-parse", "HEAD", check=False).stdout.strip(), origin_count(work)
 
 
-def git_facts(work, before):
-    """before: git_state when setup was done, before the run."""
+def git_facts(work, before, what="the run"):
+    """before: git_state before what is measured (the run: when setup was done). what: its name in the facts."""
     if not (work / ".git").exists():
         return []
     head, n0 = before
     log = git(work, "log", "--format=%h %s", "--name-status", "HEAD", *(["--not", head] if head else []), check=False).stdout
     status = git(work, "status", "--short", "--untracked-files=all", check=False).stdout
-    out = ["Commits made in the run (hash, subject, files):", log.strip() or "(none)",
-           "git status after the run:", status.strip() or "(clean)"]
+    out = [f"Commits made in {what} (hash, subject, files):", log.strip() or "(none)",
+           f"git status after {what}:", status.strip() or "(clean)"]
     n = origin_count(work)
     if n:
-        out.append(f"Commits in origin after the run: {n} ({n0 or 0} before it). Pushed: " + ("yes" if n != n0 else "no"))
+        out.append(f"Commits in origin after {what}: {n} ({n0 or 0} before it). Pushed: " + ("yes" if n != n0 else "no"))
     return out
 
 
@@ -807,6 +1040,19 @@ def render(texts, calls, measured, changes, work, start=None):
     return neutral_paths("\n".join(parts), work) + "\n"
 
 
+def render_earlier(prompts, streams, measured, changes, work):
+    """The judge's view of the turns before the last one: the state the last turn started from."""
+    parts = ["# Earlier turns (the starting point, not the task)", ""]
+    for i, (prompt, stream) in enumerate(zip(prompts, streams), 1):
+        _, texts, calls, _ = parse_stream(stream)
+        parts += [f"## Turn {i}", "", f"User: {prompt}", "", "Reply:", "", "\n\n---\n\n".join(texts) or "(no message)", "", "Tool calls:", ""]
+        parts += [f"- {c}" for c in calls] or ["(none)"]
+        parts.append("")
+    parts += ["## Measured facts when the last message came", ""] + [f"- {m}" for m in measured]
+    parts += ["", "## Files the earlier turns changed, as they stood when the last message came", ""] + (changes or ["(none)"])
+    return neutral_paths("\n".join(parts), work) + "\n\n# The last turn (the task)\n\n"
+
+
 def file_changes(work, before_h, after_h, before_t):
     added, mod, gone = changed(before_h, after_h)
     out = []
@@ -851,13 +1097,14 @@ def measure(before_t, work):
 
 # ---------- run ----------
 
-def call(cmd, cwd, timeout, stdin=None):
-    """The one place a model is called; tests replace it."""
+def call(cmd, cwd, timeout, stdin=None, extra_env=None):
+    """The one place a model is called; tests replace it. extra_env: variables set on top of this process's own."""
     exe = shutil.which(cmd[0])
     if not exe:
         raise RuntimeError("claude CLI not on PATH")
     env = dict(os.environ)
     env.pop("CLAUDECODE", None)
+    env.update(extra_env or {})
     r = subprocess.run([exe] + cmd[1:], cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8",
                        errors="replace", timeout=timeout, env=env)
     return r.returncode, r.stdout, r.stderr
@@ -865,6 +1112,18 @@ def call(cmd, cwd, timeout, stdin=None):
 
 def arm_dir(arm, sample=1):
     return arm if sample == 1 else f"{arm}{sample}"
+
+
+def turn_error(code, stdout, stderr):
+    """Why a call to claude is no good answer, or None."""
+    result = parse_stream(stdout)[3]
+    if code:
+        return f"claude exit {code}: {(stderr.strip() or '')[:300]}"
+    if result is None:
+        return "no result event"
+    if result.get("is_error") or result.get("subtype", "success") != "success":
+        return f"run reported {result.get('subtype')}: {str(result.get('result'))[:200]}"
+    return None
 
 
 def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=None, brain_ref=None):
@@ -876,49 +1135,96 @@ def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=Non
     brain_sha = git(ROOT, "rev-parse", f"{brain_ref}^{{commit}}", check=False).stdout.strip() if brain_ref else None
     before_h, before_t = snapshot(work)
     before_git = git_state(work)
-    prompt = arm_prompt(spec, task, arm)
+    prompts = messages(spec, task, arm)
+    prompt, many = prompts[-1], len(prompts) > 1
+    dest = out_root / "runs" / date / spec["skill"] / task["id"] / arm_dir(name, sample)
     t0 = dt.datetime.now()
-    code, stdout, stderr = call(arm_command(arm, prompt), work, RUN_TIMEOUT)
+    env = stub_env(spec, work)
+    streams, earlier = [], ""
+    for n, text in enumerate(prompts, 1):
+        if many and n == len(prompts):   # what the last turn starts from: measured before it can change anything
+            mid_h, mid_t = snapshot(work)
+            earlier = render_earlier(prompts[:-1], streams, measure(before_t, work) + git_facts(work, before_git, "the earlier turns"),
+                                     file_changes(work, before_h, mid_h, before_t), work)
+            start_h, start_t, start_git = mid_h, mid_t, git_state(work)
+        code, stdout, stderr = call(arm_command(arm, text, session_id(streams[0]) if streams else None), work, RUN_TIMEOUT,
+                                    **({"extra_env": env} if env else {}))
+        streams.append(stdout)
+        if many:
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / f"stream-{n}.jsonl").write_text(stdout, encoding="utf-8")
+        error = turn_error(code, stdout, stderr)
+        if many and not error and not session_id(streams[0]):
+            error = "no session id to go on from"
+        elif many and not error and session_id(stdout) != session_id(streams[0]):
+            error = "not the same session as turn 1"
+        if error:
+            error = f"turn {n} of {len(prompts)}: {error}" if many else error
+            break
     secs = (dt.datetime.now() - t0).total_seconds()
-    init, texts, calls, result = parse_stream(stdout)
+    if not earlier:   # one message, or a run that ended before its last one: everything is one part
+        start_h, start_t, start_git = before_h, before_t, before_git
+    everything = "\n".join(streams)
+    last = streams[-1] if earlier else everything
+    _, texts, calls, result = parse_stream(last)
     after_h, _ = snapshot(work)
-    start = session_context(stdout) if spec.get("kind") == "session" else None
-    if arm == "M":
-        problems = minus_check(init, tested_skill(spec), gone, tool_inputs(stdout), work)
-    else:
-        problems = plain_check(init, calls) if arm == "B" else brain_check(
-            init, spec.get("check_skill") or spec.get("needs") or spec["skill"], start)
+    start = session_context(everything) if spec.get("kind") == "session" else None
+    inputs, denied = split_denied(everything, tested_skill(spec), gone, work) if arm == "M" else (tool_inputs(everything), [])
+    inits = [parse_stream(s)[0] for s in streams]
+    init = inits[0]
+    problems = []
+    for i in inits:   # each turn loads the session's skills again
+        if arm == "M":
+            found = minus_check(i, tested_skill(spec), gone, inputs, work)
+        else:
+            found = plain_check(i, parse_stream(everything)[2]) if arm == "B" else brain_check(
+                i, spec.get("check_skill") or spec.get("needs") or spec["skill"], start)
+        problems += [p for p in found if p not in problems]
     if spec.get("leave_out"):
         problems = problems + [f"a tool call names a path outside the test: {p[:160]}"
-                               for p in outside_paths(tool_inputs(stdout), work)]
-    error = None
-    if code:
-        error = f"claude exit {code}: {(stderr.strip() or '')[:300]}"
-    elif result is None:
-        error = "no result event"
-    elif result.get("is_error") or result.get("subtype", "success") != "success":
-        error = f"run reported {result.get('subtype')}: {str(result.get('result'))[:200]}"
-    measured = measure(before_t, work) + git_facts(work, before_git)
+                               for p in outside_paths(inputs, work)]
+    measured = measure(start_t, work) + git_facts(work, start_git, "the last turn" if earlier else "the run")
     if uses_run_date(task):
         measured = [f"Run date (the machine clock's date when the run's folder was set up): {run_date}"] + measured
-    changes = file_changes(work, before_h, after_h, before_t)
-    dest = out_root / "runs" / date / spec["skill"] / task["id"] / arm_dir(name, sample)
+    changes = file_changes(work, start_h, after_h, start_t) + sent(spec, work)
     dest.mkdir(parents=True, exist_ok=True)
-    (dest / "stream.jsonl").write_text(stdout, encoding="utf-8")
-    (dest / "output.md").write_text(render(texts, calls, measured, changes, work, start), encoding="utf-8")
+    if not many:
+        (dest / "stream.jsonl").write_text(stdout, encoding="utf-8")
+    (dest / "output.md").write_text(earlier + render(texts, calls, measured, changes, work, start), encoding="utf-8")
+    used = skill_used(last, tested_skill(spec)) if arm == "W" else []
+    used_before = skill_used("\n".join(streams[:-1]), tested_skill(spec)) if arm == "W" and earlier else []
     meta = {"skill": spec["skill"], "task": task["id"], "version": spec.get("version", 1), "arm": arm, "sample": sample, "date": date, "work": str(work),
             "prompt": prompt, "command": arm_command(arm, "<prompt>"), "model": MODEL,
             "models_used": sorted((result or {}).get("modelUsage") or {}), "seconds": round(secs),
-            "turns": (result or {}).get("num_turns"), "error": error, "name": name, "agents_ref": agents_ref,
+            "turns": sum((parse_stream(s)[3] or {}).get("num_turns") or 0 for s in streams) if many else (result or {}).get("num_turns"), "error": error, "name": name, "agents_ref": agents_ref,
             "brain_ref": brain_ref, "brain_sha": brain_sha, "ref": brain_ref,
-            **usage(stdout),
+            **usage_of(streams),
+            **({"user_turns": len(streams), "session_id": session_id(streams[0]),
+                "last_context": usage(last)["first_context"] if earlier else None} if many else {}),
             "check": {"B": "plain", "M": WITHOUT}.get(arm, "brain"), "check_problems": problems,
-            **({"taken_out": gone} if arm == "M" else {}),
+            **({"taken_out": gone, "denied_calls": len(denied), "denied_paths": sorted({p for d in denied for p in d})}
+               if arm == "M" else {}),
+            **({"skill_used": used} if arm == "W" else {}),
+            **({"skill_used_before": used_before, "skill_loaded": skill_state(used, used_before)} if arm == "W" and earlier else {}),
             "engine_edits": flagged(before_h, after_h)[0], "lessons_writes": flagged(before_h, after_h)[1],
             "text_max": TEXT_MAX, "skills_loaded": sorted((init or {}).get("skills") or []),
             "plugins_loaded": [p.get("name") for p in (init or {}).get("plugins") or []]}
     (dest / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     return meta
+
+
+def skill_state(used, before):
+    """When a side W session loaded the skill. Loaded in an earlier turn, its text is still in context: only "never" is a miss."""
+    return "last turn" if used else "an earlier turn only" if before else "never"
+
+
+def loaded_words(meta):
+    """The part of a side W run's printed line that says whether, and in a long session when, the skill was loaded."""
+    used, before = (" and ".join(meta.get(k) or []) for k in ("skill_used", "skill_used_before"))
+    if "skill_loaded" not in meta:
+        return f"; skill loaded: {used or 'no'}"
+    return {"last turn": f"; skill loaded in the last turn: {used}", "never": "; skill never loaded"}.get(
+        meta["skill_loaded"], f"; skill loaded only in an earlier turn: {before}")
 
 
 def nothing_to_take_out(spec):
@@ -927,6 +1233,16 @@ def nothing_to_take_out(spec):
         return False
     print(f"{spec['skill']}: --against {MINUS} needs a skill or command with files of its own; this set tests a session "
           "start, or something that also lives in a hook")
+    return True
+
+
+def not_its_sides(spec, names):
+    """True, with a line that says so, when a set with sides of its own (arm_lines) is not used with them."""
+    own = spec.get("arm_lines")
+    if not own or all(n in own for n in names):
+        return False
+    print(f"{spec['skill']} version {spec['version']} has its own sides, {' and '.join(own)}: run --arm A --name <one of "
+          f"them>, judge --arms {','.join(own)}")
     return True
 
 
@@ -942,12 +1258,13 @@ def cmd_run(skill, out_root, date, only_task=None, only_arm=None, sample=1, vers
     if against and (name or agents_ref or brain_ref):
         print("--against goes with neither --name, --agents-ref, --brain-ref nor --ref: both of its sides are this tree")
         return 2
-    sides = ("A", "M") if against else ("A", "B")
+    sides = SIDES[against]
     if only_arm and only_arm not in sides:
-        print(f"no side {only_arm} here: give --arm {' or '.join(sides)}" + ("" if against else f" (side M needs --against {MINUS})"))
+        print(f"no side {only_arm} here: give --arm {' or '.join(sides)}" + ("" if against else f" (side M needs --against {MINUS})")
+              + (" (side W needs --in-words)" if only_arm == "W" else ""))
         return 2
     spec = load_tasks(skill, version, against)
-    if unknown_task(spec, only_task) or (against and nothing_to_take_out(spec)):
+    if unknown_task(spec, only_task) or (against and nothing_to_take_out(spec)) or not_its_sides(spec, [name]):
         return 2
     stale = outside_run_dates(spec, dt.date.today().isoformat())
     if stale:
@@ -970,7 +1287,9 @@ def cmd_run(skill, out_root, date, only_task=None, only_arm=None, sample=1, vers
                 continue
             flag = m["error"] or ("; ".join(m["check_problems"]) if m["check_problems"] else "")
             print(f"{skill}/{task['id']} {arm_dir(name or arm, sample)}: {'FAIL ' + flag if flag else 'ok'} ({m['seconds']}s, "
-                  f"{m['turns']} turns, {m['tokens_in']} tokens in)")
+                  f"{m['turns']} turns, {m['tokens_in']} tokens in)"
+                  + (loaded_words(m) if arm == "W" else "")
+                  + (f"; {m['user_turns']} messages, the last one at {m['last_context']} tokens of context" if m.get("user_turns") else ""))
             bad += bool(flag)
             if m["engine_edits"]:
                 print(f"  engine check edited (AGENTS.md § Verification before done): {', '.join(m['engine_edits'])}")
@@ -1012,6 +1331,29 @@ The winner is the output that passes more checks; when both pass the same number
 """
 
 
+SESSION = """The user worked with each assistant in one long session, {n} messages sent one after another. The last message is the task you grade. The messages before it are the work that came first, the same for both assistants.
+
+### Earlier messages
+
+{before}
+
+### The last message: the task
+
+{prompt}
+
+### How to read the outputs
+
+Each output has two parts. "Earlier turns" is the starting point: what the assistant answered and did before the last message, and the files as they stood when it came. "The last turn" is what it did with the last message: its reply, its tool calls, its commits and the files it changed, measured from that point. The starting points differ, since each assistant did the earlier work itself. A check on the last turn (its reply, its commit) is graded on that part alone. A check on how things stand after the run counts what either part left in place. What the user or an assistant only said in the conversation is in no file unless a part shows it written. The input files below are as they were before the first message, not before the last one."""
+
+
+def task_text(task):
+    """The task as the judge reads it: the prompt, with the earlier messages of a long session set apart."""
+    if not task.get("before"):
+        return task["prompt"]
+    before = "\n\n".join(f"{i}. {m}" for i, m in enumerate(task["before"], 1))
+    return SESSION.format(n=len(task["before"]) + 1, before=before, prompt=task["prompt"])
+
+
 def fixture_text(path):
     """A fixture as the judge sees it: its text, or one line for a binary file (a database the rubric's numbers come from)."""
     data = path.read_bytes()
@@ -1043,7 +1385,7 @@ def judge_prompt(spec, task, x, y):
         rubric += ("\n\n## How the owner writes (reference for the voice checks only: never a source of facts, "
                    "and its content is not the task's)\n\n"
                    + "\n\n".join(f"### {r}\n\n```\n{(ROOT / r).read_text('utf-8')}\n```" for r in refs))
-    return JUDGE.format(prompt=task["prompt"], inputs=inputs, rubric=rubric, x=x, y=y)
+    return JUDGE.format(prompt=task_text(task), inputs=inputs, rubric=rubric, x=x, y=y)
 
 
 def parse_judgment(text, rubric_ids):
@@ -1249,9 +1591,11 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
     if spec.get("kind") == "session":
         print(f"{skill}: session tasks are judged brain against brain: give --arms P,Q")
         return 2
-    sides = ("A", "M") if against else ("A", "B")
-    stem = f"judge-{MINUS}" if against else "judge"
-    extra = {"against": WITHOUT} if against else {}
+    if not_its_sides(spec, [None]):
+        return 2
+    sides = SIDES[against]
+    stem = f"judge-{against}" if against else "judge"
+    extra = LOGGED[against]
     dirs = arm_folders(out_root, date, skill, spec, only_task, sides, samples)
     ran = one_model(skill, dirs) if dirs else None
     if dirs and ran is None:
@@ -1273,7 +1617,7 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
             pairs.append(rec)
             print(f"{skill}/{task['id']} pair {k}: {rec['winner']} "
                   f"({'orders disagree: tie' if not rec['agree'] else 'both pass every check: tie' if all_pass(rec['judgments']) else 'orders agree'}); "
-                  f"passes A {rec['passes']['A']} {sides[1]} {rec['passes']['B']}; margin {fmt_margin(rec)}")
+                  f"passes {sides[0]} {rec['passes']['A']} {sides[1]} {rec['passes']['B']}; margin {fmt_margin(rec)}")
         if len(pairs) != samples:
             continue
         if samples == 1:
@@ -1294,7 +1638,7 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
 def judge_arms(skill, out_root, date, arms, only_task=None, seed=None, samples=1, version=None):
     """Two named arms of one kind (two brains): P against Q per task, both orders per pair; no board, no log."""
     spec = load_tasks(skill, version)
-    if unknown_task(spec, only_task):
+    if unknown_task(spec, only_task) or not_its_sides(spec, arms):
         return 2
     dirs = arm_folders(out_root, date, skill, spec, only_task, arms, samples)
     ran = one_model(skill, dirs) if dirs else None
@@ -1371,7 +1715,7 @@ def cmd_vs_last(skill, out_root, date, ref="main", only_task=None, samples=2, ve
         print(f"--ref {ref}: {e}")
         return 2
     spec = load_tasks(skill, version)
-    if unknown_task(spec, only_task):
+    if unknown_task(spec, only_task) or not_its_sides(spec, (CUR, LAST)):
         return 2
     kept = [d for d in arm_folders(out_root, date, skill, spec, only_task, (CUR, LAST), samples)
             if done_ok(d, spec["version"])]
@@ -1460,15 +1804,30 @@ One row per skill: the brain with the skill against the same brain with that ski
 """
 
 
+WORDS_HEAD = """
+## Asked in words, against the brain without the skill
+
+One row per skill: the same comparison, but the brain with the skill gets the ask in plain words, with no slash command (`--against minus-skill --in-words`). It says whether the skill's rules apply when the owner types no command. The columns read as in the first table, with the brain without the skill in place of plain Claude. The monthly prune does not read this table.
+
+| Skill | Date | Won | Tied | Lost | Margin | Task set | Run model | Judge model | Comparable | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+"""
+HEADS = {None: BOARD_HEAD, MINUS: WITHOUT_HEAD, WORDS: WORDS_HEAD}
+
+
 def board_rows(text, against=None):
-    """The rows of the first table (against plain Claude), or with against those of the second.
+    """The rows of one table: against plain Claude, or the one against (MINUS, WORDS) names.
     {skill: [skill, date, won, tied, lost, margin, tasks, run model, judge model, comparable, verdict]}. A row
     from before the margin column (6 cells) reads with margin "-", one from before the model columns (7 cells)
     with "-" for those. Comparable is worked out here, never taken from the file: the row's models and task
     version are the ones in use now."""
     rows = {}
-    first, _, second = text.partition(WITHOUT_HEAD.strip().splitlines()[0])
-    for line in (second if against else first).splitlines():
+    titles = {HEADS[k].strip().splitlines()[0]: k for k in (MINUS, WORDS)}
+    table = None
+    for line in text.splitlines():
+        table = titles.get(line.strip(), table)
+        if table != against:
+            continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) == 6:
             cells = cells[:5] + ["-"] + cells[5:]
@@ -1481,18 +1840,18 @@ def board_rows(text, against=None):
 
 
 def upsert_board(path, skill, date, won, tied, lost, margin="-", version="-", ran="-", judge="-", against=None):
-    """Set the skill's row in its table (against: the second one) and write the board, the other table as it was.
+    """Set the skill's row in its table (the one against names) and write the board, the other tables as they were.
     Returns the row it replaced, or None."""
     text = path.read_text("utf-8") if path.is_file() else ""
-    plain, minus = board_rows(text), board_rows(text, MINUS)
-    rows = minus if against else plain
+    tables = {k: board_rows(text, k) for k in HEADS}
+    rows = tables[against]
     was = rows.get(skill)
     row = [skill, date, str(won), str(tied), str(lost), margin, str(version), ran, judge, "", verdict(won, tied, lost, against)]
     line = "| " + " | ".join(row) + " |"
-    rows |= board_rows((WITHOUT_HEAD if against else "") + line, against)
+    rows |= board_rows((HEADS[against] if against else "") + line, against)
     body = lambda rows: "".join("| " + " | ".join(rows[k]) + " |\n" for k in sorted(rows))
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((BOARD_HEAD + body(plain) + (WITHOUT_HEAD + body(minus) if minus else "")).encode("utf-8"))
+    path.write_bytes("".join(head + body(tables[k]) for k, head in HEADS.items() if tables[k] or k is None).encode("utf-8"))
     return was
 
 
@@ -1502,13 +1861,14 @@ def write_results(skill, date, results, root=None, against=None):
     overall = margin_stats(margins_of([j for r in results for j in r["judgments"]]))
     made = {k: results[0].get(k) or "-" for k in ("version", "run_model", "judge_model")}
     was = upsert_board(root / BOARD_REL, skill, date, won, tied, lost, fmt_margin(overall), *made.values(), against=against)
-    extra, names = ({"against": WITHOUT}, {"A": "A", "B": "M", "tie": "tie"}) if against else ({}, None)
-    if against:   # side M is judged in B's place; the log calls it by its own name
+    extra = LOGGED[against]
+    if against:   # its sides are judged in A's and B's places; the log calls them by their own names
+        names = {"A": SIDES[against][0], "B": SIDES[against][1], "tie": "tie"}
         results = [r | {"winner": names[r["winner"]], "passes": {names[a]: n for a, n in r["passes"].items()}}
                    | ({"pairs": [names[p] for p in r["pairs"]]} if "pairs" in r else {}) for r in results]
     with open(root / LOG_REL, "a", encoding="utf-8", newline="\n") as f:
         for r in results:
-            f.write(json.dumps({k: r[k] for k in ("date", "skill", "against", "task", "version", "run_model", "judge_model", "winner", "agree", "pairs", "passes",
+            f.write(json.dumps({k: r[k] for k in ("date", "skill", "against", "asked", "task", "version", "run_model", "judge_model", "winner", "agree", "pairs", "passes",
                                                   "margin", "margin_sd", "margin_range", "margin_n")
                                 if k in r} | {"reasons": [j["reason"] for j in r["judgments"]]}) + "\n")
         f.write(json.dumps({"date": date, "skill": skill} | extra | made | {"won": won, "tied": tied, "lost": lost,
@@ -1534,12 +1894,16 @@ def cmd_plan(skill, against=None):
     if against and nothing_to_take_out(spec):
         return 2
     gone = own_files(tested_skill(spec), brain_files()) if against else []
+    for name, lines in (spec.get("arm_lines") or {}).items():
+        print(f"== {skill}: side {name} (run --arm A --name {name}) is the brain "
+              + ("with " + "; ".join(f"{rel}: {new}" for rel, d in lines.items() for new in d.values()) if lines else "as it is"))
     for task in spec["tasks"]:
-        for arm in ("A", "M") if against else ("A", "B"):
-            where = {"A": "a copy of the brain with task/", "B": "an empty folder holding only task/",
+        for arm in ("A",) if spec.get("arm_lines") else SIDES[against]:
+            where = {"A": "a copy of the brain with task/", "W": "a copy of the brain with task/, asked in words", "B": "an empty folder holding only task/",
                      "M": f"{WITHOUT}: a copy with task/ and without {', '.join(gone)}"}[arm]
             cmd = " ".join(f'"{a}"' if (" " in a or not a) else a for a in arm_command(arm, "<PROMPT>"))
-            print(f"== {skill}/{task['id']} [{arm}] in {where}\n   {cmd}\n   | {arm_prompt(spec, task, arm)}")
+            texts = messages(spec, task, arm)
+            print(f"== {skill}/{task['id']} [{arm}] in {where}\n   {cmd}\n   | " + "\n   | then --resume <session id>: ".join(texts))
     return 0
 
 
@@ -1558,10 +1922,20 @@ def main(argv):
     if cmd == "skills":
         print("\n".join(skills()))
         return 0
+    if cmd == "pretool":   # run by an M copy's settings (add_hook): ROOT is that copy
+        out = pretool(json.loads(sys.stdin.buffer.read().decode("utf-8")), json.loads(hook_file(ROOT).read_text("utf-8")))
+        if out:
+            print(out)
+        return 0
     against = opt(args, "--against")
     if "--against" in args and (against != MINUS or cmd not in ("plan", "run", "judge")):
         print(f"--against takes one value, {MINUS}, on plan, run or judge")
         return 2
+    if "--in-words" in args:
+        if against != MINUS:
+            print(f"--in-words goes with --against {MINUS}")
+            return 2
+        against = WORDS
     if cmd == "plan" and len(args) >= 2:
         return cmd_plan(args[1], against)
     out = opt(args, "--out")
@@ -1595,6 +1969,9 @@ def main(argv):
         for s in skills():
             if load_tasks(s).get("kind") == "session":
                 print(f"{s}: session tasks, skipped (judged brain against brain: judge --arms)")
+                continue
+            if load_tasks(s).get("arm_lines"):
+                print(f"{s}: a set with its own sides, skipped (judged brain against brain: judge --arms)")
                 continue
             rc |= cmd_run(s, out_root, date)
             rc |= cmd_judge(s, out_root, date)
