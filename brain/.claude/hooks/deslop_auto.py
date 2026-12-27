@@ -32,9 +32,11 @@ on ask: none of them.
                           `gh release create|edit` with a body or notes. Only when the call carries prose:
                           25 or more words of visible text (HTML tags, scripts and styles stripped; for
                           publish_files, the .html, .md and .txt files named); a gh body file always
-                          counts. No loops: the same tool already denied this turn passes (state per
-                          session in the temp folder), and a Bash or PowerShell command carrying
-                          `# deslop: done` passes. Text to agents (SendMessage, Agent, Task) is never held.
+                          counts, and so does a gh body the shell reads when the call runs ("$(cat f)",
+                          "$body", (Get-Content f -Raw)): its words are not in the command. `gh api` counts
+                          too when a body= field or --input carries the text. No loops: the same tool
+                          already denied this turn passes (state per session in the temp folder), and a
+                          Bash or PowerShell command carrying `# deslop: done` passes. Text to agents (SendMessage, Agent, Task) is never held.
 
 Scope of "leaves the chat" for files: .md, .txt and .markdown files outside a brain's own folders (this
 brain, or any folder above the file that holds AGENTS.md and core/, such as a worktree) (core/,
@@ -346,6 +348,19 @@ QUOTED = re.compile(r"(?<!-c )(?<!-c)(?P<q>['\"])(?:(?!(?P=q))[^\n$`])*(?P=q)")
 SHELL_HEAD = re.compile(r"\b(?:ba|z|da)?sh\b[^|;&]*<<")
 GH_BODY = re.compile(r"(^|\s)(--body|-b|--body-file|-F|--notes|-n|--notes-file)(\s|=|$)")
 GH_BODY_FILE = re.compile(r"(^|\s)(--body-file|-F|--notes-file)(\s|=)")
+# A gh call's own arguments, to the next unquoted ; & | or line end: "git checkout -b $x && gh pr create --fill" reads no body.
+GH_ARGS = re.compile(r"""(?:\\\r?\n|`\r?\n|>&|\\.|"(?:\\.|[^"\\])*"|'[^']*'|[^;&|\n"'\\])*""", re.S)
+# A body the shell reads when the call runs ("$(cat f)", "$(<f)", "$body", (Get-Content f -Raw), "Intro. $(cat f)"): its
+# words are not in the command. A here-doc, echo or printf inside $( ) has them there, so the word count judges it.
+GH_BODY_READ = re.compile(
+    r"""(?:^|\s)(?:(?:--body|--notes)(?:\s+|=)|-[bn]\s*=?\s*|(?:-[fF]|--field|--raw-field)(?:\s+|=)\\?["']?body=)"""
+    r"""(?:\\?["']?(?:\$\((?!\s*(?:cat\s*<<-?\s*['"\w]|(?:echo|printf)\b[^$`)]*\)))|\$\{?\w)|\\?"?`|\("""
+    r"""|(?:"|(?<=body=))(?:\\.|[^"\\])*?(?:\$\(|`)\s*(?:<(?!<)|(?i:cat|type|gc|get-content|head|tail|sed)\b(?!\s*<<-?\s*['"\w])))""", re.S)
+# gh api: the text is a body= field, that field's @file, or a JSON file (--input) for an endpoint that holds text.
+GH_API = re.compile(r"\bgh\s+api\b")
+GH_API_BODY = re.compile(r"""(?:^|\s)(?:-[fF]|--field|--raw-field)(?:\s+|=)\\?["']?body=""")
+GH_API_FILE = re.compile(r"""(?:^|\s)(?:-F|--field)(?:\s+|=)\\?["']?body=\\?["']?@"""
+                         r"""|^(?=.*/(?:issues|pulls|releases|comments|reviews|discussions)\b).*\s--input(?:\s|=)""", re.S)
 DONE_FLAG = re.compile(r"#\s*deslop:\s*done", re.I)
 PROSE_FILE_EXT = {".html", ".htm", ".md", ".markdown", ".txt"}
 _TAGGED = re.compile(r"<(script|style)\b.*?</\1\s*>", re.I | re.S)
@@ -380,6 +395,11 @@ def _command_words(cmd):
     return QUOTED.sub("''", HERESTRING.sub("''", cmd))
 
 
+def _gh_args(call, cmd):
+    """The arguments of each such gh call in the command."""
+    return [GH_ARGS.match(cmd, m.end()).group(0) for m in call.finditer(cmd)]
+
+
 def outbound(name, inp):
     """What this tool call sends out of Claude, or None. Prose only: code, data and short fields pass."""
     inp = inp if isinstance(inp, dict) else {}
@@ -387,12 +407,16 @@ def outbound(name, inp):
         return None
     if name in ("Bash", "PowerShell"):
         cmd = str(inp.get("command", ""))
-        m = GH_OUT.search(cmd) and GH_OUT.search(_command_words(cmd))
-        if not m or not GH_BODY.search(cmd):
-            return None
+        words = _command_words(cmd)
+        m = GH_OUT.search(cmd) and GH_OUT.search(words)
         # A command is no HTML: tag stripping took everything from <<'EOF' to the next ">" as one tag.
-        if GH_BODY_FILE.search(cmd) or len(cmd.split()) - len(m.group(0).split()) >= MIN_WORDS:
+        if m and (any(map(GH_BODY_READ.search, _gh_args(GH_OUT, cmd))) or GH_BODY.search(cmd) and (
+                GH_BODY_FILE.search(cmd) or len(cmd.split()) - len(m.group(0).split()) >= MIN_WORDS)):
             return "the `" + " ".join(m.group(0).split()) + "` body"
+        if GH_API.search(words) and any(
+                GH_BODY_READ.search(a) or GH_API_FILE.search(a) or (GH_API_BODY.search(a) and len(cmd.split()) - 2 >= MIN_WORDS)
+                for a in _gh_args(GH_API, cmd)):
+            return "the `gh api` body"
         return None
     if name == "Artifact":  # Claude Code's built-in tool: the page is the file it names; no action means publish
         if inp.get("action") not in (None, "", "publish"):

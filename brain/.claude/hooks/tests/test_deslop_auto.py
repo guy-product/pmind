@@ -415,6 +415,59 @@ class PreToolTest(unittest.TestCase):
             self.assertIsNotNone(self.deny("Bash", {"command": cmd}, state=self.dir / f"h{i}.json"), cmd)
         self.assertEqual(D.visible_words("a < b and <b>c</b> > d <!-- x y -->"), 7)
 
+    def test_gh_body_the_shell_reads_is_held(self):
+        # Its words are not in the command, so the word count alone let it out (2026-12-27).
+        api = "gh api repos/o/r/issues/3/comments"
+        for i, (tool, cmd) in enumerate((
+                ("Bash", 'gh pr create --title T --body "$(cat task/pr-draft.md)"'),
+                ("Bash", 'gh pr create --title T --body="$(<task/pr-draft.md)"'),
+                ("Bash", 'gh pr create --title T \\\n  --body "$(cat "my draft.md")"'),
+                ("Bash", 'gh pr create --title "a; b" --body "`cat f.md`"'),
+                ("Bash", 'gh pr comment 3 -b "Intro. $(cat f.md)"'),
+                ("Bash", 'gh pr comment 3 -b"$(cat f.md)"'),
+                ("Bash", 'body=$(cat f.md); gh pr create --title T --body "$body"'),
+                ("Bash", 'gh pr edit 3 --body "${body}"'),
+                ("Bash", 'gh pr create --fill && gh pr comment 3 --body "$(cat f.md)"'),
+                ("Bash", 'bash -c "gh pr create --title T --body \\"$(cat f.md)\\""'),
+                ("Bash", 'gh pr create --title T --body "$(printf \'%s\' "$body")"'),
+                ("Bash", 'gh release create v1 --notes "$(cat f.md)"'),
+                ("Bash", 'gh release create v1 -n "$(cat f.md)"'),
+                ("PowerShell", "gh release create v1 --notes (Get-Content f.md -Raw)"),
+                ("PowerShell", "gh release create v1 --notes ([IO.File]::ReadAllText('f.md'))"),
+                ("PowerShell", '$b = Get-Content f.md -Raw; gh pr create --title T --body $b'),
+                ("PowerShell", 'gh pr create --title T `\n  --body "$(Get-Content f.md -Raw)"'),
+                ("Bash", "gh pr create --title T --body-file - < f.md"),
+                ("Bash", "cat f.md | gh pr create --title T -F -"),
+                ("Bash", api + ' -f body="$(cat f.md)"'),
+                ("Bash", api + ' -f "body=$body"'),
+                ("Bash", api + " -F body=@f.md"),
+                ("Bash", "cat f.md | " + api + " --field 'body=@-'"),
+                ("Bash", api + " --input body.json"),
+                ("Bash", f'{api} -f body="{PROSE}"'))):
+            self.assertIsNotNone(self.deny(tool, {"command": cmd}, state=self.dir / f"r{i}.json"), cmd)
+
+    def test_gh_calls_with_no_long_body_pass(self):
+        for i, (tool, cmd) in enumerate((
+                ("Bash", 'gh pr create --title T --body "Fix typo"'),
+                ("Bash", "gh pr create --fill"),
+                ("Bash", "gh release create v1 --generate-notes"),
+                ("Bash", "gh pr list -L 5"),
+                ("Bash", 'gh pr create --title "$(cat title.txt)" --body "Fix typo"'),
+                ("Bash", 'gh pr create -B "$base" --title T --body "Fix typo"'),
+                ("Bash", 'git checkout -b "$branch" && gh pr create --fill'),
+                ("Bash", 'gh pr create --fill | head -n "$n"'),
+                ("Bash", 'gh pr comment 3 --body "Done in $(git rev-parse --short HEAD)"'),
+                ("Bash", "gh pr comment 3 --body '`foo` is gone'"),
+                ("Bash", "gh pr comment 3 --body \"$(cat <<'EOF'\nLGTM\nEOF\n)\""),
+                ("Bash", "gh pr comment 3 --body \"$(printf 'Fixed.\\nLGTM')\""),
+                ("Bash", 'gh release create v1 --notes-start-tag "$tag" --generate-notes'),
+                ("Bash", "gh api repos/o/r/issues/3/comments --jq '.[].body'"),
+                ("Bash", "gh api repos/o/r/issues/3/comments -f body=LGTM"),
+                ("Bash", "gh api repos/o/r/issues -X GET -F per_page=100"),
+                ("Bash", "gh api -X PUT repos/o/r/branches/main/protection --input rules.json"),
+                ("Bash", "rg 'gh api' src && cat \"$body\""))):
+            self.assertIsNone(self.deny(tool, {"command": cmd}, state=self.dir / f"p{i}.json"), cmd)
+
     def test_gh_words_that_are_only_text_are_no_send(self):
         gh = 'gh pr create --title x --body "y"'
         for i, cmd in enumerate((f"cat > notes.txt <<'EOF'\n{gh}\n{PROSE}\nEOF\necho done",
