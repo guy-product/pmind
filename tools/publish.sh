@@ -4,8 +4,8 @@
 #    The local history itself never goes out. A merged side branch goes out as its merge commit; the scan
 #    still reads each of its commits.
 # 2. Leak scan on what goes out (scan below), commit by commit, since each commit is published: its
-#    message, the names of its new files and its added lines. Hits: drive and home paths, and as whole
-#    words the private terms in every file named by git config pmind.leakTerms in this clone (git config --add
+#    message, the names of its new files and its added lines. Hits: drive and home paths, emails that are
+#    not made up (its author's too), and as whole words the private terms in every file named by git config pmind.leakTerms in this clone (git config --add
 #    pmind.leakTerms <file>) or by PMIND_LEAK_TERMS (files joined by ;). Keep
 #    those files outside the repo: the terms are the private ones and must never be committed.
 # 3. Push, and move the local "public" branch to it.
@@ -41,6 +41,8 @@ roots_re() {
   printf '%s' "^($DRIVE$SEP(<[^\\/]*|$(sed -E 's/[][\.^$*+?(){}|]/\\&/g' <<<"$list" | paste -sd'|' -))${one:+|/[$one]})($SEP|\$)"
 }
 STANDIN="^$DRIVE?$SEP([Uu]sers|home)($SEP(you|me|user|username|name|runner|<[^>]*>|\.\.\.)($SEP|\$)|\$)"
+# Emails that may go out: a made-up domain, GitHub's noreply, git over ssh, the Claude commit trailer; a file name with an @ is none.
+OK_MAIL='@([a-z0-9-]+\.)*(example(\.(com|org|net))?|test|invalid|users\.noreply\.github\.com)$|^git@github\.com$|^noreply@anthropic\.com$|\.(md|txt|json|jsonl|sh|ps1|py|ts|tsx|html)$'
 added() {   # added <from> <to>: all that the commits after <from> up to <to> would publish
   local prev="$1" c list
   list="$(git log --reverse --format=%H "$1..$2")" || return 1
@@ -61,12 +63,26 @@ scan() {   # scan <text>: print the hits, return 1 on any
     while IFS= read -r f; do
       [ -n "$f" ] || continue
       [ -s "$f" ] || fail "a leak terms file, $f, is missing or empty"
-      hits="$(grep -a -i -w -F -f <(sed $'1s/^\xef\xbb\xbf//; s/\r$//' "$f" | grep -v -E '^\s*(#|$)') <<<"$text" || true)"
+      # The formats of brain/company/leak-terms.txt: a plain term in any case, case: and name: as written, re: a pattern.
+      terms="$(sed $'1s/^\xef\xbb\xbf//; s/\r$//' "$f" | grep -v -E '^\s*(#|$)' || true)"
+      plain="$(grep -v -E '^(case|name|re):' <<<"$terms" | sed -E 's/[[:space:]]+#.*$//' || true)"
+      exact="$(sed -n -E 's/^(case|name):[[:space:]]*//p' <<<"$terms" | sed -E 's/[[:space:]]+#.*$//')"
+      regex="$(sed -n -E 's/^re:[[:space:]]*//p' <<<"$terms")"
+      while IFS= read -r r; do
+        [ -n "$r" ] || continue
+        rc=0; grep -a -P -e "$r" <<<"" >/dev/null 2>&1 || rc=$?
+        [ "$rc" -lt 2 ] || fail "a re: line in $f is no pattern grep -P can read"
+      done <<<"$regex"
+      hits="$( { [ -z "$plain" ] || grep -a -i -w -F -f <(printf '%s\n' "$plain") <<<"$text"
+                 [ -z "$exact" ] || grep -a -w -F -f <(printf '%s\n' "$exact") <<<"$text"
+                 while IFS= read -r r; do [ -z "$r" ] || grep -a -P -e "$r" <<<"$text"; done <<<"$regex"; } || true)"
       [ -z "$hits" ] || { printf 'leak term (%s):\n%s\n' "$f" "$hits" >&2; bad=1; }
     done <<<"$files"
   else
     echo "publish: no pmind.leakTerms or PMIND_LEAK_TERMS set, so only paths are checked" >&2
   fi
+  hits="$(grep -a -o -E '[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}' <<<"$text" | grep -v -i -E "$OK_MAIL" | sort -u || true)"
+  [ -z "$hits" ] || { printf 'emails that are not made up:\n%s\n' "$hits" >&2; bad=1; }
   # Any punctuation may sit before a path, bar what makes it part of something else: a regex (\d:/,
   # (?i:), a URL's host, a relative path (./d/x, ~/d/x, ${root}/d/x), or for the second grep the
   # drive of a D:/x path, which the first one has read.
@@ -108,6 +124,8 @@ commits="$(git log --first-parent --reverse --format=%H "$base..main")"
 if [ -n "$commits" ]; then
   text="$(added "$base" main)" || fail "could not read the commits to scan; nothing pushed"
   scan "$text" || fail "the hits above are in what would go out; nothing pushed"
+  who="$(git log --first-parent --format=%ae "$base..main" | sort -u | grep -v -i -E "$OK_MAIL" || true)"
+  [ -z "$who" ] || fail "a commit's author email would go out: $who; nothing pushed"
   prev="$public"
   for c in $commits; do
     prev="$(git log -1 --format=%B "$c" | GIT_AUTHOR_NAME="$(git log -1 --format=%an "$c")" \

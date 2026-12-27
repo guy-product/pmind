@@ -435,7 +435,68 @@ class LimitsAndOrder(unittest.TestCase):
               ("Run the tests before you merge.", "Merge after you run the tests."),
               ("We ship before Monday. The review is on Friday.", "We ship before Monday; the review follows on Friday.")]
 
+    # A plain "not", an exception, "some" and a direction, turned.
+    TURNED = [("The export does not include deleted users.", "The export includes deleted users."),
+              ("Never restart the server during a deploy.", "Restart the server during a deploy."),
+              ("No customer reported data loss.", "A customer reported data loss."),
+              ("Guests can\u2019t see billing.", "Guests can see billing."),
+              ("The job did not fail.", "The job failed."),
+              ("The job runs unless the queue is empty.", "The job runs if the queue is empty."),
+              ("Unless the queue is empty, the job runs.", "If the queue is empty, the job runs."),
+              ("Guests can't see billing, but admins can.", "Guests can see billing, and admins can."),
+              ("Exports no longer include deleted users.", "Exports include deleted users."),
+              ("Churn fell 12% in Q3.", "Churn rose 12% in Q3."),
+              ("Costs were up 5% in May.", "Costs were down 5% in May.")]
+
+    CUT_SHORT = [("All plans except the trial plan include audit logs.", "All plans include audit logs."),
+                 ("All regions except EU are live.", "All regions are live."),
+                 ("Some customers asked for SSO.", "Most customers asked for SSO.")]
+
+    SAME_CLAIM = [("We do not store passwords or log emails.", "We do not store passwords. We do not log emails."),
+                  ("Unless the queue is empty, the job runs.", "If the queue is empty, the job does not run."),
+                  ("The job runs unless the queue is empty.", "The job runs if the queue is not empty."),
+                  ("Viewers cannot export without an admin role.", "Viewers can export with an admin role."),
+                  ("We won't ship until Friday.", "We ship Friday."),
+                  ("There is no doubt the rollout slipped.", "The rollout slipped."),
+                  ("Not only admins but also editors can publish.", "Admins and editors can publish."),
+                  ("Isn't the export slow?", "The export is slow."),
+                  ("Write it plainly, no bold lead-ins.", "Write it plainly. Bold lead-ins are cut."),
+                  ("Churn fell 12% this quarter.", "Retention rose 12% this quarter."),
+                  ("Churn dropped by 12% in Q3.", "Q3 churn was down 12%."),
+                  ("Revenue grew 8% while churn fell 8%.", "Churn fell 8% and revenue grew 8%."),
+                  ("All plans except the legacy ones include logs.", "All current plans include logs."),
+                  ("All plans except Free include SSO.", "All plans include SSO. Free does not.")]
+
     both = NotAll.both
+
+    def test_a_turned_claim_is_refused_in_both_checks(self):
+        for x, y in self.TURNED:
+            for before, after in ((x, y), (y, x)):
+                with self.subTest(before=before, after=after):
+                    self.assertEqual(self.both(before, after), (False, False))
+        for before, after in self.CUT_SHORT:
+            with self.subTest(before=before, after=after):
+                self.assertEqual(self.both(before, after), (False, False))
+
+    def test_the_same_claim_said_another_way_passes(self):
+        for before, after in self.SAME_CLAIM:
+            with self.subTest(before=before, after=after):
+                self.assertEqual(self.both(before, after), (True, True))
+
+    def test_a_limit_on_a_number(self):
+        for before, after in (("Uploads must be smaller than 20 MB.", "Uploads must be larger than 20 MB."),
+                              ("At least two reviewers must approve.", "At most two reviewers must approve."),
+                              ("Files are at most 20 MB.", "Files are 20 MB or larger.")):
+            with self.subTest(before=before, after=after):
+                self.assertEqual([r[1] for r in C.check(after, [before])], ["range"])
+        for before, after in (("Uploads must be smaller than 20 MB.", "Uploads must be under 20 MB."),
+                              ("12 or more reviewers approve.", "At least 12 reviewers approve."),
+                              ("Files are 20 MB or smaller.", "Files are at most 20 MB."),
+                              ("Files are no larger than 20 MB.", "Files are up to 20 MB."),
+                              ("The cache expires after 15 minutes.", "The cache expires after 15 min."),
+                              ("It took two or more tries.", "It took at least 2 tries.")):
+            with self.subTest(before=before, after=after):
+                self.assertEqual(C.check(after, [before]), [])
 
     def noted(self, before, after):
         self.assertEqual(self.both(before, after), (True, True))

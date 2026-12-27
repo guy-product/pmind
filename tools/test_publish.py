@@ -10,6 +10,7 @@ import json
 import os
 import pathlib
 import shutil
+import stat
 import subprocess
 import tempfile
 import unittest
@@ -31,6 +32,14 @@ def git_bash():
 BASH = git_bash()
 
 
+def remove(path):
+    """Git's object files are read-only, and Windows deletes none of those."""
+    def writable(func, f, _exc):
+        os.chmod(f, stat.S_IWRITE)
+        func(f)
+    shutil.rmtree(path, onerror=writable)
+
+
 def p(text, win="\\"):
     """D:^x becomes D:\\x and /d^x becomes /d/x."""
     out = ""
@@ -43,7 +52,7 @@ def p(text, win="\\"):
 class PublishTest(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="pmind-publish-"))
-        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.addCleanup(remove, self.tmp)
         (self.tmp / "home").mkdir()
         (self.tmp / "terms.txt").write_bytes(TERM.encode() + b"\n")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -91,6 +100,31 @@ class PublishTest(unittest.TestCase):
 
     def public(self, repo="pmind"):
         return self.git(self.tmp / f"{repo}.git", "log", "-p", "--format=%H %s%n%b", "main")
+
+    def test_every_format_of_a_terms_file(self):
+        (self.tmp / "terms.txt").write_text(
+            "# a comment\nplainfirm # a note\ncase:Zebrafirm\nname:Quagga\nre:\\bkudu-\\d+\n", encoding="utf-8")
+        lines = ["see Plainfirm", "see Zebrafirm", "see Quagga", "see kudu-12", "see zebrafirm", "see quagga", "see kudu"]
+        self.assertEqual(self.scanned(lines), [lines[4:], lines[4:]])
+
+    def test_an_email_that_is_not_made_up(self):
+        real = "robin@" + "corp.io"
+        self.commit("brain/docs/fine.md", "a@example.com, git@github.com:x/y, @TODAY@-brief.md\n")
+        self.assertEqual(self.sh("--scan")[0], 0)
+        self.commit("brain/docs/real.md", f"see {real}\n")
+        for mode in ((), ("--all",)):
+            rc, out = self.sh("--scan", *mode)
+            self.assertEqual(rc, 1, out)
+            self.assertIn(real, out)
+            self.assertNotIn("a@example.com", out)
+
+    def test_a_commit_by_a_real_email_is_not_published(self):
+        self.git(self.pm, "config", "user.email", "robin@" + "corp.io")
+        self.commit("brain/docs/zq-by-robin.md", "fine\n")
+        rc, out = self.sh()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("author email", out)
+        self.assertNotIn("zq-by-robin", self.public())
 
     # The paths the scan stops, and the ones it lets through
 

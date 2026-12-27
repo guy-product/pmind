@@ -1,8 +1,14 @@
 # Changelog
 
-Versions, newest first. Before `git pull --no-rebase upstream main`, read the entries newer than your brain's `VERSION`. Each entry says what changed for the owner, and any step the owner must take.
+Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
 ## Unreleased
+
+- The de-slop fact checks also refuse a plain "not", "never" or "unless" cut or added, "all plans except Free" said as "all plans", "some" said as "most", "fell 12%" said as "rose 12%", and "at least two" said as "at most two". "Smaller than 20 MB" as "under 20 MB", "12 or more" as "at least 12" and "15 minutes" as "15 min" now pass. Changed on purpose: `--allow-drop` with the words shown
+- `/connect`: Enter keeps the default Docs pick, a hidden kind you answer again shows again, and names in any alphabet print as written
+- `core/scripts/answer_check.py` reads a sentence that opens with a digit or a non-Latin letter as its own sentence, which needs its own source
+- The self-test no longer fails on the backups `core/scripts/upgrade.py` leaves in `.pm-brain/`
+- `core/scripts/share_copy.py` carries only the pmind version your brain is on, not every branch of its `upstream`
 
 - The de-slop fact checks refuse a limit lifted or added ("Only managers may approve refunds" to "Everyone may approve refunds") and "before" a clock time, weekday or date turned into "after" it. "Before the migration" turned into "after" prints a note. "The second quarter of 2027" now counts as Q2 2027, and "the first half" as H1. Changed on purpose: `--allow-drop` with the words shown
 - `/whats-open` lists an item from meeting notes as meeting notes, keeps unclear items off the numbered list, and shows one list with no headings in it

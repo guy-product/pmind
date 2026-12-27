@@ -104,7 +104,7 @@ Optional, for a second computer: [`machine-sync.md`](./machine-sync.md). With on
 
 ## Connect your tools
 
-`/connect` (or `py -3 core/scripts/connect.py`, `python3` on Mac) asks which tools you use, one kind at a time: session recorder, meeting recorder, ticketing, team chat, docs, analytics, design, calendar. Each answer goes into `company/COMPANY.md` § Work tools. Per tool, what it needs and how to connect it: [`connectors/README.md`](../connectors/README.md).
+`/connect` (or `py -3 core/scripts/connect.py`, `python3` on Mac) asks which tools you use, one kind at a time, from tickets and the meeting recorder to whiteboards and the code host; answer `none` or `later` to any. Each answer goes into `company/COMPANY.md` § Work tools and `company/connectors.md`. How it works: [`connectors/README.md`](../connectors/README.md). Per tool, what it needs and how to connect it: [`connectors/catalog.json`](../connectors/catalog.json), which `/connect` reads out when you pick one.
 
 A tool or kind the catalog lacks goes in `company/connectors-extra.json`, which upgrades never touch: [`connectors/README.md` § Add your own tools](../connectors/README.md#add-your-own-tools).
 

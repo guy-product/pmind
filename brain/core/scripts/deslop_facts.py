@@ -32,11 +32,18 @@ CLAIMS. Two checks on what the rewrite asserts:
            bullets right under it must match them (distinct first fields for accounts, customers).
 
   negation "not all", "not every" or "not always" in a source, said as "all" or without the hedge, or the
-           other way round.
+           other way round. So too a plain "not", "no", "never" or "unless" cut or added while the clause keeps
+           its other words ("does not include" said as "includes").
   limit    "only managers", "some plans" or "limited to owners" in a source, said of everyone, any or all,
-           or with its "only" cut ("only owners can", "only on paid plans"), or the other way round.
+           or with its "only" cut ("only owners can", "only on paid plans"), or the other way round. Also an
+           exception cut from "all" ("all plans except Free"), and "some" said as "most".
   order    "before" a clock time, weekday, date, month, quarter or year turned into "after" it, or back.
-           --allow-drop with the words shown lets one of these three through.
+  direction  a percent or sum that "fell" said to have "risen", or back.
+           --allow-drop with the words shown lets one of these four through.
+
+  Not read, so map each clause yourself: a claim that is also reworded ("only owners can change it" to "anyone
+  can edit it"), who did what ("Dana told Omer"), a word swapped for its opposite ("weekly" to "daily"),
+  certainty ("may" to "will"), the order of steps, "until" to "from".
 
   added    every clause must map to a source clause with no new number range, actor, condition
            or qualifier (deslop_claims.py: claims, not tokens; no word floor).
@@ -54,7 +61,8 @@ cutting; this decides whether the cut was legitimate.
      when unset; --floor overrides it for one run. Measured on prose only: > lines and quoted spans
      are verbatim and left out of the count.
      A "not all", "not every" or "not always" may not lose its "not", gain one or be cut whole. A limit
-     may not be lifted or added, nor "before" a time become "after" it (CLAIMS above, limit and order).
+     may not be lifted or added, nor "before" a time become "after" it, nor a plain "not" or the direction of
+     a figure turn (CLAIMS above, with what is not read).
   3. The owner's words (*"italic quotes"*) survive byte for byte.
   --allow-drop TEXT lets one named fact go on purpose (exact text, repeatable, listed in the output).
   --grew "<the owner's ask>" accepts a text that grew on the owner's ask: no floor.
@@ -1677,12 +1685,180 @@ def _order_flips(before, after):
     return list(dict.fromkeys(flips)), list(dict.fromkeys(notes))
 
 
+# --- a plain "not", an exception and a direction ----------------------------------------------------------
+
+_IF = {"if", "when", "whenever", "once", "provided", "assuming", "unless"}
+# "Not only", "not just" and "no more than" negate no claim; "not all" is _universal_flips'.
+_NOT_ONLY = {"only", "just", "merely", "simply", "least", "necessarily", "more", "less", "fewer", "later", "earlier",
+             "larger", "smaller", "greater", "bigger", "higher", "lower", "doubt", "wonder", "matter", "problem", "sooner"}
+# One of these on one side alone may turn the claim back: "can't export without a role", "won't ship until Friday".
+_TURNERS = (_TAKES_BACK - _IF) | {"before", "after", "until", "till", "instead", "rather", "than", "with", "stop", "zero"}
+_NOT_NOISE = {_stem(w) for w in _TIME_FILLER | _ANYBODY | _IF | {"longer", "able", "nobody", "none", "nothing"}}
+_ENDS_REACH = re.compile(r"(?i)^\W*(?:but|while|whereas|although)\W*$")
+
+
+def _negations(low):
+    """How many times a clause negates ("unless" is "if not"), or None where the count says nothing."""
+    n = 0
+    for i, w in enumerate(low):
+        nxt = low[i + 1] if i + 1 < len(low) else ""
+        if w == "nor" and n:
+            continue
+        if w == "neither" and "nor" not in low[i:]:  # "neither is the date": it reaches back to another clause
+            return None
+        if _is_negator(w) or w in ("nobody", "none", "nothing", "unless"):
+            if w != "unless" and (nxt in _NOT_ONLY or _UNIVERSAL_SAID.intersection(low[i + 1:])):
+                return None
+            n += 1
+    return n
+
+
+@_once
+def _polar(text):
+    """{what a clause says without its "not": {True or False: (shown, its sentence said the same way)}}: True where
+    it is negated. A clause a "not" before it may reach ("we do not store passwords or log emails") is both."""
+    out = {}
+    for sent, end, words in _sentences(text):
+        if end == "?":
+            continue
+        whole = (frozenset(st for _i, st in _content(words)) - _NOT_NOISE, (_negations(words) or 0) % 2)
+        cuts = list(_CLAIM_SPLIT.finditer(sent))
+        reach, prev = False, 0
+        for m in cuts + [None]:
+            clause = sent[prev:m.start() if m else len(sent)]
+            if prev and _ENDS_REACH.match(joint):
+                reach = False
+            if m:
+                prev, joint = m.end(), m.group(0)
+            low = [w.lower() for w in ALPHA_WORD.findall(clause)]
+            n = _negations(low)
+            stems = frozenset(st for _i, st in _content(low) if st not in _NOT_NOISE)
+            # "no bold lead-ins" and "never the date" are fragments: a claim of two words needs a verb's "not".
+            weak = n and len(stems) < 3 and not any(w in ("not", "cannot", "unable", "unless", "nobody") or w.endswith(("n't", "n\u2019t")) for w in low)
+            if n is not None and len(stems) > 1 and not weak:
+                key = (stems, _TURNERS.intersection(low), bool(_IF.intersection(low)), frozenset(re.findall(r"\d[\d.,:]*", clause)))
+                key = (key[0], frozenset(key[1]), key[2], key[3])
+                shown = " ".join(clause.split()[:11]).strip(" *_`\"'>-")
+                for side in {n % 2 == 1, True} if reach else {n % 2 == 1}:
+                    out.setdefault(key, {}).setdefault(side, (shown, whole))
+            reach = reach or bool(n)
+    return out
+
+
+def _not_flips(before, after):
+    """[(claim, msg, words of AFTER, kind)] for each claim that loses or gains a plain "not" ("does not include" said
+    as "includes", "unless" as "if") with its other words kept. A claim that is also reworded is not seen."""
+    if before == after:
+        return []
+    out, pa = [], _polar(after)
+    for key, b in _polar(before).items() if pa else ():
+        a = pa.get(key, {})
+        if len(b) != 1 or len(a) != 1 or set(a) == set(b):
+            continue
+        (was, whole_b), (now, whole_a) = *b.values(), *a.values()
+        if whole_a == whole_b:  # "unless it is empty, the job runs" is "if it is empty, the job does not run"
+            continue
+        out.append((now.lower(), f"{was} -> {now} (a negation was {'dropped' if True in b else 'added'})", now,
+                    "dropped" if True in b else "added"))
+    return list(dict.fromkeys(out))
+
+
+_EXCEPT = re.compile(r"(?i)\b(?:except(?: for)?|excluding|besides|other than|apart from|aside from)\b")
+_FEW = {"some", "few", "several"}
+
+
+def _exception_flips(before, after):
+    """[(claim, msg, words of AFTER, kind)] for "all plans except Free" said as "all plans" with Free named nowhere,
+    and "some" said as "most"."""
+    if before == after:
+        return []
+    out, stated = [], _limits(after)
+    full = [u for u in stated if u.kind == "all"]
+    words_a = _words_of(after) if full else set()
+    old = {u.stems for u in _limits(before) if u.kind == "all"}
+    for sent, end, low in _sentences(before) if full else ():
+        m = _EXCEPT.search(sent)
+        if not m or end == "?" or not (_UNIVERSAL_SAID | _ANYBODY).intersection(low) or any(map(_is_negator, low)):
+            continue
+        stems = {st for i, st in _content(low) if low[i] not in _LIMIT_NOISE | {"except", "excluding", "besides", "other", "apart", "aside"}}
+        named = next((w.lower() for w in ALPHA_WORD.findall(sent[m.end():]) if w.lower() not in LEAD), "")  # "EU" too
+        stems |= {_stem(named)} if named else set()
+        for u in full:
+            gone = stems - u.stems
+            if named and _stem(named) in gone and u.stems < stems and len(u.stems) > 1 and u.stems not in old \
+                    and not gone & words_a and not _taken_back(after, u):
+                out.append((u.shown.lower(), f"{' '.join(sent.split())} -> {u.shown} (an exception was cut)", u.shown, "limit"))
+                break
+    most = {c.stems for c in _limits(before) if c.kind == "some" and c.low[c.at] == "most"}
+    few = {c.stems: c for c in _limits(before) if c.kind == "some" and c.low[c.at] in _FEW and len(c.stems) > 1}
+    for u in stated:
+        if u.kind == "some" and u.low[u.at] == "most" and u.stems in few and u.stems not in most:
+            out.append((u.shown.lower(), f"{few[u.stems].shown} -> {u.shown} (some became most)", u.shown, "limit"))
+    return list(dict.fromkeys(out))
+
+
+_NEXT_FIGURE = r"(?=[ \t]+(?:by[ \t]+)?[$\u20ac\u00a3]?\d)"
+_DOWN = re.compile(r"(?i)\b(?:fell|falls?|fallen|falling|drop(?:s|ped|ping)?|declin\w*|decreas\w*|shr[aiu]nk\w*|slid|slip(?:s|ped)?|"
+                   rf"sank|reduc\w*|lower(?:s|ed|ing)?|cuts?|down{_NEXT_FIGURE})\b|(?<=%)[ \t]+down\b")
+_UP_WORD = re.compile(r"(?i)\b(?:rose|rises?|risen|rising|grew|grows?|grown|growing|increas\w*|gain(?:s|ed)?|climb\w*|jump(?:s|ed)?|"
+                      rf"surg\w*|rais(?:es?|ed|ing)|higher|up{_NEXT_FIGURE})\b|(?<=%)[ \t]+up\b")
+
+
+@_once
+def _directions(text):
+    """[(down or not, the figure's values, what moved, shown)] for each percent or sum a clause says went up or down."""
+    out = []
+    for sent, end, low in _sentences(text):
+        if end == "?" or any(map(_is_negator, low)):
+            continue
+        for clause in _CLAIM_SPLIT.split(sent):
+            down, up = _DOWN.search(clause), _UP_WORD.search(clause)
+            if bool(down) == bool(up):
+                continue
+            keys = [n.keys for n in number_hits(clause) if n.pct or n.cur]
+            if keys:
+                at = down or up
+                rest = _DOWN.sub(" ", _UP_WORD.sub(" ", clause))
+                moved = _words_in(clause[:at.start()]) or _words_in(rest)
+                out.append((bool(down), keys[0], moved, " ".join(clause.split()[:11])))
+    return out
+
+
+def _words_in(text):
+    return {st for _i, st in _content([w.lower() for w in ALPHA_WORD.findall(text)])}
+
+
+def _direction_flips(before, after):
+    """[(claim, msg, words of AFTER, kind)] for "churn fell 12%" said as "churn rose 12%". Percents and sums only, and
+    only where both name what moved: "churn fell 12%" as "retention rose 12%" is none."""
+    if before == after:
+        return []
+    out, da = [], _directions(after)
+    db = _directions(before) if da else []
+
+    def said(rows, down, keys, moved):
+        return next((r for r in rows if r[0] == down and r[1] & keys and (r[2] & moved or not (r[2] or moved))), None)
+    by_key = {}
+    for r in db:
+        for k in r[1]:
+            by_key.setdefault(k, []).append(r)
+    for down, keys, moved, shown in da:
+        near = [r for k in keys for r in by_key.get(k, ())]
+        was = said(near, not down, keys, moved)
+        if was and not said(near, down, keys, moved):
+            out.append((shown.lower(), f"{was[3]} -> {shown} (the direction was turned)", shown, "direction"))
+    return list(dict.fromkeys(out))
+
+
 def _flips(before, after):
-    """Every claim turned round: "not all", limits and order, as (claim, msg, words of AFTER, kind)."""
-    return _universal_flips(before, after) + _limit_flips(before, after) + _order_flips(before, after)[0]
+    """Every claim turned round, as (claim, msg, words of AFTER, kind): "not all", a plain "not", limits, order and
+    the direction of a figure."""
+    rows = (_universal_flips(before, after) + _limit_flips(before, after) + _order_flips(before, after)[0]
+            + _not_flips(before, after) + _exception_flips(before, after) + _direction_flips(before, after))
+    return list({r[0]: r for r in reversed(rows)}.values())[::-1]
 
 
-FLIP_KINDS = {"dropped": "negation", "added": "negation", "limit": "limit", "order": "order"}
+FLIP_KINDS = {"dropped": "negation", "added": "negation", "limit": "limit", "order": "order", "direction": "direction"}
 
 
 def order_report(before, after):
