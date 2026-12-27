@@ -4,6 +4,8 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- Skill tests: `--against minus-skill` on `plan`, `run` and `judge` compares the brain with a skill against the same brain without it. Its results go in a second table of the board. A task file with `"against": "minus-skill"` is used for that comparison only
+- Skill tests: the root `checks.json` that the session start builds no longer counts as a file the run changed
 - The gate reads a command after PowerShell `param(...)`, after a `\n` in `$'...'`, and a folder after `find -L`. A yes for one write ends with your next prompt, even when that write never ran (gate 0.2.9)
   - Step: `py -3 core/scripts/mod_versions.py --fix`
 - Skill tests: a run records its task version, and is not judged on another one. A run may read back its own long tool output, and `$USERPROFILE` counts as your home folder

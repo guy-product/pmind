@@ -2,7 +2,7 @@
 """Skill baselines: does a brain skill beat plain Claude on a fixed test?
 
 Usage:
-  baseline.py plan <skill>                         print each task's two commands and prompts; run nothing (free)
+  baseline.py plan <skill> [--against minus-skill] print each task's two commands and prompts; run nothing (free)
   baseline.py run <skill> --out DIR [--task ID] [--arm A|B] [--date YYYY-MM-DD] [--sample K] [--version N]
                  [--name NAME] [--agents-ref REF] [--brain-ref REF | --ref REF]
   baseline.py judge <skill> --out DIR [--task ID] [--date YYYY-MM-DD] [--seed N] [--samples N] [--version N] [--no-board]
@@ -11,6 +11,8 @@ Usage:
                  the skill against its own last version: this tree against the brain at REF (default main)
   baseline.py compare <skill> --task ID --new DIR --old DIR --out FILE [--seed N]
   baseline.py all --out DIR [--date YYYY-MM-DD]    run, then judge, every skill with a tasks.json
+  baseline.py run|judge <skill> --against minus-skill --out DIR [the options above]
+                 the brain with the skill against the brain without it, not against plain Claude
   baseline.py skills                               list the skills that have tasks
 
 Tasks: core/evals/baseline/<skill>/tasks.json, 3 tasks (a later version may hold up to 6) with fixtures and a rubric, frozen in git before
@@ -118,6 +120,21 @@ command), and a board row made with another model, or on an older task file vers
 Comparable column until the skill is run again; the prune list says so too. A row from before this was recorded
 reads "-" for its models and version (all of those were Opus 5.5).
 
+Against the brain without the skill (2026-12-26, --against minus-skill): arm B hands plain Claude the rules as a page,
+so A against B tells a skill from its rules, not what the brain loses when the skill goes. Side M, "the brain without the
+skill", is built as arm A is, then the skill's own files (own_files: its folder, its command, its lessons, checks and
+runs in an owner layer) are taken out of that copy, never out of this repo. Lines elsewhere that point to the skill
+stay: that is the brain the moment a skill is gone. Its prompt has no slash word. An M run fails its check when the skill
+is still loaded, when no brain skill is, or when a tool call reaches the skill's files outside the run's folder.
+run makes sides A and M and keeps a good run already in the folder, so the same command run again retries the failed
+ones, and A runs copied in from a run against plain Claude serve again. judge uses the same blind judge, checks and
+win rule, writes judge-minus-skill.json per task, log lines with "against": "the brain without the skill" (a line
+without that field is against plain Claude), and a row in the board's second table. Not for a skill that also lives in a
+hook (automatic de-slop), and not for session tasks: there is no skill to take out.
+A task file with "against": "minus-skill" is written for this comparison only: both sides are the brain, so its checks may
+grade rules plain Claude never sees. With the flag, the newest file that has the field is used, else the newest of the
+others; without the flag (plain Claude, vs-last, --arms) such a file is never picked, and --version refuses it.
+
 vs-last: run arm Cur (this tree) and arm Last (the brain at --ref, default main) for samples 1 to N (--samples,
 default 2), keeping any good run already there, then judge --arms Cur,Last with N samples. Equal trees should
 give a margin near 0: the spread of such a run is the judge's noise band.
@@ -149,6 +166,11 @@ RUN_TIMEOUT = 2700
 JUDGE_TIMEOUT = 900
 BEATS = "beats plain Claude"
 NOT_BEATS = "does not beat plain Claude"
+# The third side: the brain copy with one skill's files taken out (docstring, "Against the brain without the skill").
+MINUS = "minus-skill"
+WITHOUT = "the brain without the skill"
+BEATS_WITHOUT = f"beats {WITHOUT}"
+NOT_BEATS_WITHOUT = f"does not beat {WITHOUT}"
 BUILTIN_PLUGIN = re.compile(r"^cc-plugin-")
 # Characters of each changed file the judge sees. A prototype HTML file runs past 8000, so a run may raise it
 # with BASELINE_TEXT_MAX; the run records the value it used in meta.json.
@@ -158,6 +180,9 @@ TEXT_MAX = int(os.environ.get("BASELINE_TEXT_MAX", "8000"))
 ONLY_OPUS = json.dumps({"availableModels": [MODEL, "opus"]})
 # Not output: git internals, bytecode, and the files a brain session start writes for itself.
 NOISE = {".git", "__pycache__", ".pm-brain", "brain.config.json"}
+# The same, by path: the root checks.json is generated and gitignored, so the copy starts without it and the
+# session start builds it. A layer's own checks.json (company/, personal/) is tracked, so its edits still show.
+GENERATED = {"checks.json"}
 # Engine checks no skill run may edit to get its own output past them (AGENTS.md § Verification before done).
 ENGINE_CHECKS = (".claude/hooks/", "core/scripts/checks/", "core/scripts/tests/", "core/scripts/selftest")
 LESSONS = re.compile(r"(^|/)lessons(/|\.md$)")
@@ -171,21 +196,31 @@ def skills():
                    if p.name == "tasks.json" or re.fullmatch(r"tasks\.v\d+(?:\.\d+)?\.json", p.name)})
 
 
-def task_file(skill, version=None):
+def marked(path):
+    """True for a task file written only for the comparison with the brain without the skill ("against" in it)."""
+    try:
+        return bool(json.loads(path.read_text("utf-8")).get("against"))
+    except (OSError, json.JSONDecodeError):
+        return False
+
+
+def task_file(skill, version=None, against=None):
     """tasks.json, or its highest tasks.v<N>.json or tasks.v<N>.<M>.json (v3.1 sits between v3 and v4): a rubric
     change is a new versioned file, never an edit. version picks one frozen file: 1 is tasks.json, N is
-    tasks.v<N>.json, N.M is tasks.v<N>.<M>.json."""
+    tasks.v<N>.json, N.M is tasks.v<N>.<M>.json. A marked file counts only with against, where the newest one wins."""
     folder = TASKS / skill
     if version:
         v = str(version)
         return folder / ("tasks.json" if v in ("1", "1.0") else f"tasks.v{v}.json")
     versions = sorted(((int(m.group(1)), int(m.group(2) or 0)), p) for p in folder.glob("tasks.v*.json")
                       if (m := re.fullmatch(r"tasks\.v(\d+)(?:\.(\d+))?\.json", p.name)))
-    return versions[-1][1] if versions else folder / "tasks.json"
+    files = [folder / "tasks.json"] + [p for _, p in versions]
+    own = [p for p in files if marked(p)]
+    return own[-1] if against and own else [p for p in files if p not in own][-1] if len(own) < len(files) else files[0]
 
 
-def load_tasks(skill, version=None):
-    path = task_file(skill, version)
+def load_tasks(skill, version=None, against=None):
+    path = task_file(skill, version, against)
     if not path.is_file():
         raise SystemExit(f"no tasks for {skill}: {path.relative_to(ROOT).as_posix()} is missing")
     spec = json.loads(path.read_text("utf-8"))
@@ -193,6 +228,8 @@ def load_tasks(skill, version=None):
     if problems:
         raise SystemExit(f"bad {path.name}: " + "; ".join(problems))
     spec.setdefault("version", 1)
+    if spec.get("against") and not against:
+        raise SystemExit(f"{path.name} of {skill} is only for --against {MINUS}: its checks grade rules plain Claude never sees")
     if spec.get("skill") and spec["skill"] != skill:
         # A task set in its own folder that tests another skill (deslop-corrections tests deslop): the folder
         # names the fixtures, the run folders and the board row; the skill it tests is what the brain check needs.
@@ -210,6 +247,8 @@ def validate(spec, folder):
     if days is not None and not (isinstance(days, list) and len(days) == 2 and days[0] <= days[1]
                                  and all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d)) for d in days)):
         out.append("run_dates is not [first day, last day]")
+    if spec.get("against") not in (None, MINUS):
+        out.append(f"against is not {MINUS}")
     skip = spec.get("leave_out")
     if skip is not None and not (isinstance(skip, list) and skip and all(isinstance(s, str) and s for s in skip)):
         out.append("leave_out is not a list of path patterns")
@@ -303,7 +342,7 @@ def arm_prompt(spec, task, arm):
 
 def arm_command(arm, prompt):
     cmd = ["claude"]
-    if arm == "A":
+    if arm in ("A", "M"):
         cmd += ["--setting-sources", "project"]
     else:
         cmd += ["--safe-mode", "--setting-sources", ""]
@@ -367,6 +406,36 @@ def left_out(rel, patterns):
     return any(fnmatch.fnmatchcase(rel, p) for p in patterns or [])
 
 
+def tested_skill(spec):
+    """The skill or command a task set tests: its folder's name, or "needs" for a set in a folder of its own."""
+    return spec.get("needs") or spec["skill"]
+
+
+def own_files(skill, rels):
+    """The files among rels that are this skill's alone: its folder, its command, and its lessons, checks and runs in
+    an owner layer (personal/, company/)."""
+    s = re.escape(skill)
+    own = re.compile(rf"core/skills/{s}/|\.claude/skills/{s}/|\.claude/commands/(?:lessons/)?{s}\.md$"
+                     rf"|(?:personal|company)/(?:(?:skills/)?{s}/|lessons/{s}\.md$)")
+    return [rel for rel in rels if own.match(rel)]
+
+
+def take_out(skill, work):
+    """Delete the skill's own files from a run's copy of the brain; the repo is not touched. Returns their paths."""
+    if work.resolve() == ROOT.resolve() or ROOT.resolve() in work.resolve().parents:
+        raise RuntimeError(f"{work} is inside the brain: the skill is only ever taken out of a copy")
+    gone = own_files(skill, sorted(p.relative_to(work).as_posix() for p in work.rglob("*") if p.is_file()))
+    if not gone:
+        raise RuntimeError(f"{skill} has no files of its own to take out")
+    for rel in gone:
+        (work / rel).unlink()
+        for d in (work / rel).parents:
+            if d == work or any(d.iterdir()):
+                break
+            d.rmdir()
+    return gone
+
+
 def copy_brain_at(ref, work, skip=()):
     """The brain as it is at git ref REF (tree_at), without core/evals/, into work. Returns the commit sha,
     or None when REF is no commit name (a test's fake ref). Raises RuntimeError when REF has no tree."""
@@ -380,7 +449,8 @@ def copy_brain_at(ref, work, skip=()):
 
 
 def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None, tree_ref=None, run_date=None):
-    """Build the arm's folder: the brain copy (A) or nothing (B), then task/ fixtures, then git.
+    """Build the arm's folder: the brain copy (A), that copy without the skill (M) or nothing (B), then task/
+    fixtures, then git. Returns the files taken out for M, else an empty list.
     agents_ref: arm A only, AGENTS.md in the copy is the one at that git ref. brain_ref (--brain-ref), or
     tree_ref (--ref, the same thing): arm A only, the whole brain at that ref instead of the working tree.
     name: the arm's folder name, which picks its arm_files. run_date: the date {run_date} in a setup path
@@ -388,7 +458,8 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
     run_date = run_date or dt.date.today().isoformat()
     work.mkdir(parents=True)
     brain_ref = brain_ref or tree_ref
-    if arm == "A":
+    gone = []
+    if arm in ("A", "M"):
         if brain_ref:
             copy_brain_at(brain_ref, work, spec.get("leave_out") or ())
         for rel in ([] if brain_ref else brain_files()):
@@ -396,12 +467,15 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
                 continue
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, work / rel)
-    if arm == "A":
+    if arm in ("A", "M"):
         cfg = ROOT / "brain.config.json"
         if cfg.is_file():
             shutil.copy2(cfg, work / "brain.config.json")
         if agents_ref:
             (work / "AGENTS.md").write_bytes(agents_at(agents_ref).encode("utf-8"))
+    if arm == "M":
+        gone = take_out(tested_skill(spec), work)
+        name = "A"   # the same arm_files as the side it is compared with
     fx = TASKS / spec["skill"] / "fixtures"
     setup = task.get("setup") or {}
     own = ((setup.get("arm_files") or {}).get(name or arm) or {})
@@ -436,16 +510,19 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
         dest = dated(dest, run_date)
         (work / dest).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(fixture(fx, src), work / dest)
+    return gone
 
 
 def snapshot(work):
-    """sha256 of every file outside .git, and the text of the task/ files."""
+    """sha256 of every file but NOISE and GENERATED, and the text of the task/ files."""
     hashes, texts = {}, {}
     for p in work.rglob("*"):
         parts = p.relative_to(work).parts
         if NOISE & set(parts) or p.suffix == ".pyc" or not p.is_file():
             continue
         rel = p.relative_to(work).as_posix()
+        if rel in GENERATED:
+            continue
         data = p.read_bytes()
         hashes[rel] = hashlib.sha256(data).hexdigest()
         if rel.startswith("task/"):
@@ -577,6 +654,24 @@ def brain_check(init, skill, start=None):
         return [] if any("PM Brain startup load" in s for s in start) else ["no startup load in the session start"]
     loaded = set(init.get("skills") or []) | set(init.get("slash_commands") or [])
     return [] if skill in loaded else [f"skill {skill} not loaded"]
+
+
+def minus_check(init, skill, gone, inputs, work, names=None):
+    """Problems that show an M run was not the brain without the skill: the skill still loaded, no brain skill loaded
+    at all, or a tool call that names the skill's files, or a folder of this repo that holds them, outside the run."""
+    if init is None:
+        return ["no init event in the stream"]
+    names = brain_names() if names is None else names
+    loaded = set(init.get("skills") or []) | set(init.get("slash_commands") or [])
+    out = [f"skill {skill} is still loaded"] if skill in loaded else []
+    if not loaded & (set(names) - {skill}):
+        out.append("no brain skill loaded: this was not the brain")
+    root = ROOT.as_posix().lower()
+    real = [f"{root}/{rel.lower()}" for rel in gone]
+    for p in outside_paths(inputs, work):
+        if any(p.endswith("/" + rel.lower()) for rel in gone) or any(r == p or r.startswith(p + "/") for r in real):
+            out.append(f"a tool call reaches the skill outside the run's folder: {p[:160]}")
+    return out
 
 
 ABS_PATH = re.compile(r"""(?<![\w.\\/:$}*\])-])(~|\$HOME|\$\{HOME\}|\$(?i:env:)?USERPROFILE|\$\{USERPROFILE\}|[A-Za-z]:(?=[\\/])|(?=/[A-Za-z]))((?:[\\/]+[^\s"'`|;<>()&\\/*?]+)+)""")
@@ -777,7 +872,7 @@ def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=Non
     stamp = dt.datetime.now().strftime("%H%M%S")
     work = out_root / "work" / date / spec["skill"] / task["id"] / f"{arm_dir(name, sample)}-{stamp}"
     run_date = dt.date.today().isoformat()
-    setup_work(spec, task, arm, work, agents_ref, name, brain_ref, run_date=run_date)
+    gone = setup_work(spec, task, arm, work, agents_ref, name, brain_ref, run_date=run_date)
     brain_sha = git(ROOT, "rev-parse", f"{brain_ref}^{{commit}}", check=False).stdout.strip() if brain_ref else None
     before_h, before_t = snapshot(work)
     before_git = git_state(work)
@@ -788,8 +883,11 @@ def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=Non
     init, texts, calls, result = parse_stream(stdout)
     after_h, _ = snapshot(work)
     start = session_context(stdout) if spec.get("kind") == "session" else None
-    problems = plain_check(init, calls) if arm == "B" else brain_check(
-        init, spec.get("check_skill") or spec.get("needs") or spec["skill"], start)
+    if arm == "M":
+        problems = minus_check(init, tested_skill(spec), gone, tool_inputs(stdout), work)
+    else:
+        problems = plain_check(init, calls) if arm == "B" else brain_check(
+            init, spec.get("check_skill") or spec.get("needs") or spec["skill"], start)
     if spec.get("leave_out"):
         problems = problems + [f"a tool call names a path outside the test: {p[:160]}"
                                for p in outside_paths(tool_inputs(stdout), work)]
@@ -814,7 +912,8 @@ def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=Non
             "turns": (result or {}).get("num_turns"), "error": error, "name": name, "agents_ref": agents_ref,
             "brain_ref": brain_ref, "brain_sha": brain_sha, "ref": brain_ref,
             **usage(stdout),
-            "check": "plain" if arm == "B" else "brain", "check_problems": problems,
+            "check": {"B": "plain", "M": WITHOUT}.get(arm, "brain"), "check_problems": problems,
+            **({"taken_out": gone} if arm == "M" else {}),
             "engine_edits": flagged(before_h, after_h)[0], "lessons_writes": flagged(before_h, after_h)[1],
             "text_max": TEXT_MAX, "skills_loaded": sorted((init or {}).get("skills") or []),
             "plugins_loaded": [p.get("name") for p in (init or {}).get("plugins") or []]}
@@ -822,8 +921,17 @@ def run_arm(spec, task, arm, out_root, date, sample=1, name=None, agents_ref=Non
     return meta
 
 
+def nothing_to_take_out(spec):
+    """True, with a line that says so, for a set that has no skill the brain could be without."""
+    if spec.get("kind") != "session" and spec.get("invoke") and own_files(tested_skill(spec), brain_files()):
+        return False
+    print(f"{spec['skill']}: --against {MINUS} needs a skill or command with files of its own; this set tests a session "
+          "start, or something that also lives in a hook")
+    return True
+
+
 def cmd_run(skill, out_root, date, only_task=None, only_arm=None, sample=1, version=None, name=None, agents_ref=None,
-            brain_ref=None, tree_ref=None):
+            brain_ref=None, tree_ref=None, against=None):
     if brain_ref and tree_ref and brain_ref != tree_ref:
         print("--brain-ref and --ref name the same thing: give one")
         return 2
@@ -831,8 +939,15 @@ def cmd_run(skill, out_root, date, only_task=None, only_arm=None, sample=1, vers
     if (name or agents_ref or brain_ref) and only_arm != "A":
         print("--name, --agents-ref and --brain-ref (or --ref) need --arm A: they name or change a brain arm")
         return 2
-    spec = load_tasks(skill, version)
-    if unknown_task(spec, only_task):
+    if against and (name or agents_ref or brain_ref):
+        print("--against goes with neither --name, --agents-ref, --brain-ref nor --ref: both of its sides are this tree")
+        return 2
+    sides = ("A", "M") if against else ("A", "B")
+    if only_arm and only_arm not in sides:
+        print(f"no side {only_arm} here: give --arm {' or '.join(sides)}" + ("" if against else f" (side M needs --against {MINUS})"))
+        return 2
+    spec = load_tasks(skill, version, against)
+    if unknown_task(spec, only_task) or (against and nothing_to_take_out(spec)):
         return 2
     stale = outside_run_dates(spec, dt.date.today().isoformat())
     if stale:
@@ -840,8 +955,12 @@ def cmd_run(skill, out_root, date, only_task=None, only_arm=None, sample=1, vers
         return 1
     bad = 0
     for task in task_ids(spec, only_task):
-        for arm in ("A", "B"):
+        for arm in sides:
             if only_arm and arm != only_arm:
+                continue
+            old = out_root / "runs" / date / skill / task["id"] / arm_dir(arm, sample)
+            if against and done_ok(old, spec["version"]) and run_models([old]) == [MODEL]:
+                print(f"{skill}/{task['id']} {arm_dir(arm, sample)}: kept (already run)")
                 continue
             try:
                 m = run_arm(spec, task, arm, out_root, date, sample, name, agents_ref, brain_ref)
@@ -1074,9 +1193,10 @@ def arm_folders(out_root, date, skill, spec, only_task, arms, samples):
     return [d for d in dirs if d.is_dir()]
 
 
-def verdict(won, tied, lost):
-    """Beats plain Claude on a majority of the tasks: 2 of 3, 3 of 4."""
-    return BEATS if 2 * won > won + tied + lost else NOT_BEATS
+def verdict(won, tied, lost, against=None):
+    """Beats plain Claude (or, with against, the brain without the skill) on a majority of the tasks: 2 of 3, 3 of 4."""
+    yes, no = (BEATS_WITHOUT, NOT_BEATS_WITHOUT) if against else (BEATS, NOT_BEATS)
+    return yes if 2 * won > won + tied + lost else no
 
 
 def judge_pair(spec, task, d, k, rng, arms=("A", "B")):
@@ -1114,16 +1234,25 @@ def task_winner(pairs):
     return "tie"
 
 
-def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, version=None, board=True, arms=None):
+def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, version=None, board=True, arms=None,
+              against=None):
+    if against and arms:
+        print("--against and --arms: give one")
+        return 2
     if arms and tuple(arms) != ("A", "B"):
         return judge_arms(skill, out_root, date, tuple(arms), only_task, seed, samples, version)
-    spec = load_tasks(skill, version)
+    spec = load_tasks(skill, version, against)
     if unknown_task(spec, only_task):
+        return 2
+    if against and nothing_to_take_out(spec):
         return 2
     if spec.get("kind") == "session":
         print(f"{skill}: session tasks are judged brain against brain: give --arms P,Q")
         return 2
-    dirs = arm_folders(out_root, date, skill, spec, only_task, "AB", samples)
+    sides = ("A", "M") if against else ("A", "B")
+    stem = f"judge-{MINUS}" if against else "judge"
+    extra = {"against": WITHOUT} if against else {}
+    dirs = arm_folders(out_root, date, skill, spec, only_task, sides, samples)
     ran = one_model(skill, dirs) if dirs else None
     if dirs and ran is None:
         return 1
@@ -1134,17 +1263,17 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
         d = out_root / "runs" / date / skill / task["id"]
         pairs = []
         for k in range(1, samples + 1):
-            rec, problem = judge_pair(spec, task, d, k, rng)
+            rec, problem = judge_pair(spec, task, d, k, rng, sides)
             if problem:
                 print(f"{skill}/{task['id']} pair {k}: {problem}")
                 bad += 1
                 break
-            rec = {"date": date, "skill": skill, "task": task["id"], "version": spec["version"]} | models | rec
-            (d / ("judge.json" if k == 1 else f"judge-{k}.json")).write_text(json.dumps(rec, indent=2), encoding="utf-8")
+            rec = {"date": date, "skill": skill, "task": task["id"], "version": spec["version"]} | extra | models | rec
+            (d / (f"{stem}.json" if k == 1 else f"{stem}-{k}.json")).write_text(json.dumps(rec, indent=2), encoding="utf-8")
             pairs.append(rec)
             print(f"{skill}/{task['id']} pair {k}: {rec['winner']} "
                   f"({'orders disagree: tie' if not rec['agree'] else 'both pass every check: tie' if all_pass(rec['judgments']) else 'orders agree'}); "
-                  f"passes A {rec['passes']['A']} B {rec['passes']['B']}; margin {fmt_margin(rec)}")
+                  f"passes A {rec['passes']['A']} {sides[1]} {rec['passes']['B']}; margin {fmt_margin(rec)}")
         if len(pairs) != samples:
             continue
         if samples == 1:
@@ -1155,10 +1284,10 @@ def cmd_judge(skill, out_root, date, only_task=None, seed=None, samples=1, versi
         results.append({"date": date, "skill": skill, "task": task["id"], "version": spec["version"], "winner": win,
                         "agree": all(p["agree"] for p in pairs), "pairs": [p["winner"] for p in pairs],
                         "passes": {arm: [n for p in pairs for n in p["passes"][arm]] for arm in "AB"},
-                        "judgments": js} | models | margin_stats(margins_of(js)))
+                        "judgments": js} | extra | models | margin_stats(margins_of(js)))
         print(f"{skill}/{task['id']}: {win} (pairs {', '.join(p['winner'] for p in pairs)}); margin {fmt_margin(results[-1])}")
     if board and results and len(results) == len(task_ids(spec, only_task)) and not only_task:
-        write_results(skill, date, results)
+        write_results(skill, date, results, against=against)
     return 1 if bad else 0
 
 
@@ -1313,58 +1442,78 @@ Generated by `core/scripts/baseline.py judge`. One row per skill: its last basel
 """
 
 
-def current_version(skill):
+def current_version(skill, against=None):
     """The version of the skill's task file in use now, as text; "" when it has none (no row matches it)."""
     try:
-        return str(json.loads(task_file(skill).read_text("utf-8")).get("version", 1))
+        return str(json.loads(task_file(skill, None, against).read_text("utf-8")).get("version", 1))
     except (OSError, json.JSONDecodeError):
         return ""
 
 
-def board_rows(text):
-    """{skill: [skill, date, won, tied, lost, margin, tasks, run model, judge model, comparable, verdict]}. A row
+WITHOUT_HEAD = """
+## Against the brain without the skill
+
+One row per skill: the brain with the skill against the same brain with that skill's files taken out, on the same tasks, checks and win rule (`baseline.py run` and `judge` with `--against minus-skill`). It says what the brain loses when the skill goes. The columns read as in the table above, with the brain without the skill in place of plain Claude. The monthly prune does not read this table.
+
+| Skill | Date | Won | Tied | Lost | Margin | Task set | Run model | Judge model | Comparable | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+"""
+
+
+def board_rows(text, against=None):
+    """The rows of the first table (against plain Claude), or with against those of the second.
+    {skill: [skill, date, won, tied, lost, margin, tasks, run model, judge model, comparable, verdict]}. A row
     from before the margin column (6 cells) reads with margin "-", one from before the model columns (7 cells)
     with "-" for those. Comparable is worked out here, never taken from the file: the row's models and task
     version are the ones in use now."""
     rows = {}
-    for line in text.splitlines():
+    first, _, second = text.partition(WITHOUT_HEAD.strip().splitlines()[0])
+    for line in (second if against else first).splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) == 6:
             cells = cells[:5] + ["-"] + cells[5:]
         if len(cells) == 7:
             cells = cells[:6] + ["-"] * 4 + cells[6:]
         if len(cells) == 11 and cells[0] not in ("Skill", "---") and not cells[0].startswith("-"):
-            cells[9] = "yes" if cells[6:9] == [current_version(cells[0]), MODEL, MODEL] else "no"
+            cells[9] = "yes" if cells[6:9] == [current_version(cells[0], against), MODEL, MODEL] else "no"
             rows[cells[0]] = cells
     return rows
 
 
-def upsert_board(path, skill, date, won, tied, lost, margin="-", version="-", ran="-", judge="-"):
-    """Set the skill's row and write the board. Returns the row it replaced, or None."""
-    rows = board_rows(path.read_text("utf-8")) if path.is_file() else {}
+def upsert_board(path, skill, date, won, tied, lost, margin="-", version="-", ran="-", judge="-", against=None):
+    """Set the skill's row in its table (against: the second one) and write the board, the other table as it was.
+    Returns the row it replaced, or None."""
+    text = path.read_text("utf-8") if path.is_file() else ""
+    plain, minus = board_rows(text), board_rows(text, MINUS)
+    rows = minus if against else plain
     was = rows.get(skill)
-    row = [skill, date, str(won), str(tied), str(lost), margin, str(version), ran, judge, "", verdict(won, tied, lost)]
-    rows |= board_rows("| " + " | ".join(row) + " |")
-    body = "".join("| " + " | ".join(rows[k]) + " |\n" for k in sorted(rows))
+    row = [skill, date, str(won), str(tied), str(lost), margin, str(version), ran, judge, "", verdict(won, tied, lost, against)]
+    line = "| " + " | ".join(row) + " |"
+    rows |= board_rows((WITHOUT_HEAD if against else "") + line, against)
+    body = lambda rows: "".join("| " + " | ".join(rows[k]) + " |\n" for k in sorted(rows))
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes((BOARD_HEAD + body).encode("utf-8"))
+    path.write_bytes((BOARD_HEAD + body(plain) + (WITHOUT_HEAD + body(minus) if minus else "")).encode("utf-8"))
     return was
 
 
-def write_results(skill, date, results, root=None):
+def write_results(skill, date, results, root=None, against=None):
     root = ROOT if root is None else root
     won, tied, lost = tally(results)
     overall = margin_stats(margins_of([j for r in results for j in r["judgments"]]))
     made = {k: results[0].get(k) or "-" for k in ("version", "run_model", "judge_model")}
-    was = upsert_board(root / BOARD_REL, skill, date, won, tied, lost, fmt_margin(overall), *made.values())
+    was = upsert_board(root / BOARD_REL, skill, date, won, tied, lost, fmt_margin(overall), *made.values(), against=against)
+    extra, names = ({"against": WITHOUT}, {"A": "A", "B": "M", "tie": "tie"}) if against else ({}, None)
+    if against:   # side M is judged in B's place; the log calls it by its own name
+        results = [r | {"winner": names[r["winner"]], "passes": {names[a]: n for a, n in r["passes"].items()}}
+                   | ({"pairs": [names[p] for p in r["pairs"]]} if "pairs" in r else {}) for r in results]
     with open(root / LOG_REL, "a", encoding="utf-8", newline="\n") as f:
         for r in results:
-            f.write(json.dumps({k: r[k] for k in ("date", "skill", "task", "version", "run_model", "judge_model", "winner", "agree", "pairs", "passes",
+            f.write(json.dumps({k: r[k] for k in ("date", "skill", "against", "task", "version", "run_model", "judge_model", "winner", "agree", "pairs", "passes",
                                                   "margin", "margin_sd", "margin_range", "margin_n")
                                 if k in r} | {"reasons": [j["reason"] for j in r["judgments"]]}) + "\n")
-        f.write(json.dumps({"date": date, "skill": skill} | made | {"won": won, "tied": tied, "lost": lost,
-                            "verdict": verdict(won, tied, lost)} | overall) + "\n")
-    print(f"{skill}: won {won}, tied {tied}, lost {lost}: {verdict(won, tied, lost)}; margin {fmt_margin(overall)}")
+        f.write(json.dumps({"date": date, "skill": skill} | extra | made | {"won": won, "tied": tied, "lost": lost,
+                            "verdict": verdict(won, tied, lost, against)} | overall) + "\n")
+    print(f"{skill}: won {won}, tied {tied}, lost {lost}: {verdict(won, tied, lost, against)}; margin {fmt_margin(overall)}")
     if was and was[6:9] != [str(v) for v in made.values()]:
         print(f"{skill}: not comparable with its last row ({was[1]}: task set {was[6]}, run {was[7]}, judge {was[8]})")
 
@@ -1380,11 +1529,15 @@ def failing_skills(brain):
 
 # ---------- plan and main ----------
 
-def cmd_plan(skill):
-    spec = load_tasks(skill)
+def cmd_plan(skill, against=None):
+    spec = load_tasks(skill, None, against)
+    if against and nothing_to_take_out(spec):
+        return 2
+    gone = own_files(tested_skill(spec), brain_files()) if against else []
     for task in spec["tasks"]:
-        for arm in ("A", "B"):
-            where = "a copy of the brain with task/" if arm == "A" else "an empty folder holding only task/"
+        for arm in ("A", "M") if against else ("A", "B"):
+            where = {"A": "a copy of the brain with task/", "B": "an empty folder holding only task/",
+                     "M": f"{WITHOUT}: a copy with task/ and without {', '.join(gone)}"}[arm]
             cmd = " ".join(f'"{a}"' if (" " in a or not a) else a for a in arm_command(arm, "<PROMPT>"))
             print(f"== {skill}/{task['id']} [{arm}] in {where}\n   {cmd}\n   | {arm_prompt(spec, task, arm)}")
     return 0
@@ -1405,8 +1558,12 @@ def main(argv):
     if cmd == "skills":
         print("\n".join(skills()))
         return 0
+    against = opt(args, "--against")
+    if "--against" in args and (against != MINUS or cmd not in ("plan", "run", "judge")):
+        print(f"--against takes one value, {MINUS}, on plan, run or judge")
+        return 2
     if cmd == "plan" and len(args) >= 2:
-        return cmd_plan(args[1])
+        return cmd_plan(args[1], against)
     out = opt(args, "--out")
     date = opt(args, "--date", dt.date.today().isoformat())
     if cmd in ("run", "judge", "all", "compare", "vs-last") and not out:
@@ -1421,7 +1578,7 @@ def main(argv):
     if cmd == "run" and len(args) >= 2:
         return cmd_run(args[1], out_root, date, opt(args, "--task"), opt(args, "--arm"), int(opt(args, "--sample", "1")),
                        version, opt(args, "--name"), opt(args, "--agents-ref"), opt(args, "--brain-ref"),
-                       opt(args, "--ref"))
+                       opt(args, "--ref"), against)
     if cmd == "judge" and len(args) >= 2:
         arms = opt(args, "--arms")
         arms = arms.split(",") if arms else None
@@ -1429,7 +1586,7 @@ def main(argv):
             print("--arms takes two different folder names, such as T,F")
             return 2
         return cmd_judge(args[1], out_root, date, opt(args, "--task"), seed, int(opt(args, "--samples", "1")),
-                         version, "--no-board" not in args, arms)
+                         version, "--no-board" not in args, arms, against)
     if cmd == "vs-last" and len(args) >= 2:
         return cmd_vs_last(args[1], out_root, date, opt(args, "--ref", "main"), opt(args, "--task"),
                            int(opt(args, "--samples", "2")), version, seed)
