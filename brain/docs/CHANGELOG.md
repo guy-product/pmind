@@ -9,7 +9,7 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 - `core/scripts/answer_check.py` reads a sentence that opens with a digit or a non-Latin letter as its own sentence, which needs its own source
 - context mod: the context-fill note also comes in a session whose transcript is over 4 MiB; before, it stopped there. Update with `claude plugin update context@pmind`
 - Mods: two sessions that log a fire at the same moment keep both lines, and a month's log past 3 MiB goes on in `<YYYY-MM>-2.jsonl`
-- command-fixes leaves a regex variable after `=~` as written
+- command-fixes writes out one-off variables and simple loops on Windows again (it probes Git Bash when `SHELL` names none), and leaves a value as written where it would turn into a regex, a brace range, a home folder or an assignment, and a quoted `sed -i` suffix on a Mac
 - The self-test no longer fails on the backups `core/scripts/upgrade.py` leaves in `.pm-brain/`
 - `core/scripts/share_copy.py` carries only the pmind version your brain is on, not every branch of its `upstream`
 
