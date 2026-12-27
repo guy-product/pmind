@@ -6,6 +6,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 - PERSONAL.md § Writing taste, De-slop takes `on release`: only text sent or published through a tool gets the pass, and a draft or report that is only written gets none. The default stays `always`
   - Step, only to use it: set the row, then run `py -3 core/scripts/make_config.py`
+- The audit agent may write the one findings file its brief names, outside the repo
 - Ten skills are about a third shorter, with the same rules: `/save`, `/stress`, `/slack-post`, `/deck`, `/metrics`, `/prototype`, `/release-notes`, `/discovery`, `/competitors` and `/strategy-check`. In a brain built on pmind, each was tested against its old version on 3 samples and lost no task; those test sets tie with plain Claude, and nothing was retested in pmind
 - `/new-window` writes one line a part for a small job, and the part on being away only when you said you will be
 - Skill tests: `--against minus-skill` on `plan`, `run` and `judge` compares the brain with a skill against the same brain without it. Its results go in a second table of the board. A task file with `"against": "minus-skill"` is used for that comparison only
