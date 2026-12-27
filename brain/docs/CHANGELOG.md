@@ -4,8 +4,8 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 
 ## Unreleased
 
-- The de-slop check of a cut also keeps one-word names ("Dana", "Acme", "EU") and short times ("7 days"). Cut one on purpose with `--allow-drop`
-- The session notes stay on when a shell `cd` leaves the brain or your home folder: the folder the session started in decides (context 0.4.7)
+- The de-slop check of a cut also keeps a one-word name inside a sentence ("approved by Dana", "signed Acme", "in the EU") and short times ("7 days"). Cut one on purpose with `--allow-drop`. Not read: a name that opens a sentence, bullet or table cell, and a name in capitals that is no region ("IBM")
+- The session notes stay on when a shell `cd` leaves the brain or your home folder: the folder the session started in decides (context 0.4.7). The gate and the reply check follow the same rule, so they also stay off when a session started elsewhere only moves its shell into the brain
 - auto-title 0.2.7: "add a modal, the title should be X" and "keep the title bar visible" are about the page, not the session's title
 - A new brain can only fetch from the public repo: `deploy.sh` sets the push address of `upstream` to `no-push`. Step, for a brain made earlier: `git remote set-url --push upstream no-push`
 - `/start` offers the more-setup questions after the core ones

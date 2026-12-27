@@ -248,6 +248,10 @@ class PublishTest(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("Version 0.1.10", self.public())
         self.assertIn("nothing to cut", self.sh(script="cut_version.sh")[1])
+        self.commit("brain/notes.md", "new\n")  # a change with no entry: the version would stay the public one
+        rc, out = self.sh()
+        self.assertEqual(rc, 1, out)
+        self.assertIn("still the public one", out)
 
     def test_clean_publish_names_the_public_commit(self):
         self.commit("brain/docs/a.md", "one\n", "add a")

@@ -14,6 +14,7 @@ old="$(tr -d '[:space:]' < "$v")"
 new="${old%.*}.$(( ${old##*.} + 1 ))"
 printf '%s\n' "$new" > "$v"
 text="$(cat "$log"; printf x)"; text="${text%x}"
-printf '%s' "${text/"## Unreleased"/"## $new ($(date +%F))"}" > "$log"
+nl=$'\n'  # the heading, not a line that names it
+printf '%s' "${text/"$nl## Unreleased"/"$nl## $new ($(date +%F))"}" > "$log"
 git commit -q -m "Version $new" -- "$v" "$log"
 echo "cut_version: $old -> $new"

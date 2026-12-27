@@ -199,7 +199,7 @@ function rulesOf($: Any$, l: Loaded): Promise<Rule[]> {
 // nothing else loads it, so the loader keeps it.
 export const NATIVE_ROOT = '.claude/rules'
 const folderOf = (p: string | null | undefined) => (p ?? '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
-export const nativeLoads = (l: Pick<Loaded, 'cwd' | 'brainRoot'>): boolean => folderOf(l.cwd) !== '' && folderOf(l.cwd) === folderOf(l.brainRoot)
+export const nativeLoads = (l: Pick<Loaded, 'cwd' | 'brainRoot'> & Partial<Pick<Loaded, 'root'>>): boolean => folderOf(l.root ?? l.cwd) !== '' && folderOf(l.root ?? l.cwd) === folderOf(l.brainRoot)
 
 // ---------------------------------------------------------------------------
 // tool.call links

@@ -126,6 +126,11 @@ commits="$(git log --first-parent --reverse --format=%H "$base..main")"
 if [ -n "$commits" ]; then
   text="$(added "$base" main)" || fail "could not read the commits to scan; nothing pushed"
   scan "$text" || fail "the hits above are in what would go out; nothing pushed"
+  # A publish that changes the brain raises its version, or upgrade.py shows an owner no changelog for it.
+  if git cat-file -e main:brain/core/VERSION 2>/dev/null && ! git diff --quiet "$base" main -- brain; then
+    [ "$(git show "$base:brain/core/VERSION" 2>/dev/null)" != "$(git show main:brain/core/VERSION)" ] ||
+      fail "brain/core/VERSION is still the public one: put what changed under \"## Unreleased\" in brain/docs/CHANGELOG.md, then bash tools/cut_version.sh; nothing pushed"
+  fi
   who="$(git log --first-parent --format=%ae "$base..main" | sort -u | grep -v -i -E "$OK_MAIL" || true)"
   [ -z "$who" ] || fail "a commit's author email would go out: $who; nothing pushed"
   prev="$public"
