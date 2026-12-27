@@ -2,7 +2,7 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
-## Unreleased
+## 0.1.1 (2026-12-28)
 
 - The de-slop check of a cut also keeps a one-word name inside a sentence ("approved by Dana", "signed Acme", "in the EU") and short times ("7 days"). Cut one on purpose with `--allow-drop`. Not read: a name that opens a sentence, bullet or table cell, and a name in capitals that is no region ("IBM")
 - The session notes stay on when a shell `cd` leaves the brain or your home folder: the folder the session started in decides (context 0.4.7). The gate and the reply check follow the same rule, so they also stay off when a session started elsewhere only moves its shell into the brain
