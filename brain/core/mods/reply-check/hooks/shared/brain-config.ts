@@ -312,7 +312,7 @@ export async function brainWithoutConfig($: $): Promise<string | undefined> {
 }
 
 export function hintText(mod: string, root: string): string {
-  return `${mod}: no ${CONFIG_NAME} for the brain at ${root}, so it checks nothing. Run: python3 core/scripts/make_config.py`
+  return `${mod}: no ${CONFIG_NAME} for the brain at ${root}, so it checks nothing. Run core/scripts/make_config.py in the brain root (py -3 on Windows, python3 elsewhere).`
 }
 
 /** At session start: one toast when the session runs inside a brain that has no config. */

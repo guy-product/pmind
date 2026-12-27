@@ -78,10 +78,17 @@ export function engine(on: On, w: World = {}) {
     if (!names.size) return { deny: 'ENOENT' }
     return { value: [...names].map(([name, kind]) => ({ name, kind, size: 1, mtimeMs: kind === 'file' ? 5 : 0, isLink: false })) }
   })
-  on('fs.read', (_, e) => {
+  // As the engine does: an answer over 4 MiB rejects, a range is cut to its bytes (ASCII files here).
+  on('fs.read', (_, e: any) => {
     w.reads?.push(key(e.path))
+    let t = files[key(e.path)]
+    if (t === undefined) return { deny: 'ENOENT' }
+    if (e.offset !== undefined || e.length !== undefined) t = t.slice(e.offset ?? 0, (e.offset ?? 0) + (e.length ?? t.length))
+    return t.length > 4 * 1024 * 1024 ? { deny: 'over 4 MiB' } : { value: t }
+  })
+  on('fs.stat', (_, e) => {
     const t = files[key(e.path)]
-    return t === undefined ? { deny: 'ENOENT' } : { value: t }
+    return t === undefined ? { deny: 'ENOENT' } : { value: { kind: 'file', size: t.length, mtimeMs: 5, isLink: false, version: 1 } as never }
   })
   on('fs.write', (_, e) => {
     files[key(e.path)] = e.text

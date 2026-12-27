@@ -284,6 +284,8 @@ test('inline-shell-var near-misses stay', () => {
   same('S=/a; ls ${S%/a}') // a modifier
   same('S=/a; ls $S[1]') // a zsh subscript
   same('ls $S; S=/a; ls $S') // used before it is set
+  same("RE='^(a|b)$'; [[ a =~ $RE ]] && echo yes") // quoted after =~, a regex matches as plain text
+  same("RE='(a|b)$'; [[ a =~ ^$RE ]] && echo yes")
   same('S=/a') // nothing after
   same('S=/a; ls $S; echo ${(P)v}') // an indirect use could name it
   same('while x; do S=/a; done; ls $S') // inside a loop

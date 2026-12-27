@@ -41,9 +41,17 @@ export function fake(opts: Partial<Pick<Fake, 'env' | 'now' | 'platform' | 'cwd'
         if (v === undefined) throw new Error(`ENOENT: ${p}`)
         return v
       },
-      write: async (p: string, text: string) => {
+      // The text itself stands in for the version: ifVersion lands only on the text that was read.
+      stat: async (p: string) => {
+        const v = f.files.get(slash(p))
+        if (v === undefined) throw new Error(`ENOENT: ${p}`)
+        return { kind: 'file', size: v.length, mtimeMs: 1, isLink: false, version: v }
+      },
+      write: async (p: string, text: string, o?: { ifVersion: unknown }) => {
         if (f.failWrites) throw new Error('EACCES')
+        if (o && (f.files.get(slash(p)) ?? 0) !== o.ifVersion) return { isSet: false, version: 0 }
         f.files.set(slash(p), text)
+        return o ? { isSet: true, version: 0 } : undefined
       },
     },
     clock: { now: async () => f.now },

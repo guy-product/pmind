@@ -1,6 +1,6 @@
 # auto-title
 
-- Titles an untitled session with the first three words of its first real prompt, then swaps in Haiku's 2-3 word title on the next prompt
+- Titles an untitled session with the first three words of its first real prompt, then swaps in Haiku's title of two to four words on the next prompt
 - Every 5 real prompts Haiku is asked again; the title changes only when the overall work moved on
 - A title set by hand stays for good, unless the whole title is a harness name ("Subagent Handback"); "Tool Call Parser" and "Final Report" stay
 - Rules: the file config `titles.rulesFile` names (relative to `brainRoot`), its "Session title rules" section only, with the newest `titles.examplesKept` example lines

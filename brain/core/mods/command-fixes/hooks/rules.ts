@@ -681,6 +681,8 @@ const substitute = (text: string, name: string, value: string, isZsh: boolean): 
     if (!r.plain) return undefined
     const t = inlineText(value, r.dq, isZsh)
     if (t === undefined) return undefined
+    // `[[ a =~ $RE ]]`: quoted, the regex would match as plain text.
+    if (!r.dq && t.startsWith("'") && /=~[ \t]+[^ \t]*$/.test(text.slice(0, r.start))) return undefined
     // `$A$S` with S=x would read `$Ax`: one longer name.
     const p = refs[n - 1]
     if (p?.end === r.start && p.name !== name && /^\$[A-Za-z_]/.test(text.slice(p.start, p.end)) && (isZsh ? /^[A-Za-z0-9_[:]/ : /^[A-Za-z0-9_[]/).test(t)) return undefined
