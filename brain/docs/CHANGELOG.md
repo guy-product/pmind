@@ -4,6 +4,8 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- Ten skills are about a third shorter, with the same rules: `/save`, `/stress`, `/slack-post`, `/deck`, `/metrics`, `/prototype`, `/release-notes`, `/discovery`, `/competitors` and `/strategy-check`. In a brain built on pmind, each was tested against its old version on 3 samples and lost no task; those test sets tie with plain Claude, and nothing was retested in pmind
+- `/new-window` writes one line a part for a small job, and the part on being away only when you said you will be
 - Skill tests: `--against minus-skill` on `plan`, `run` and `judge` compares the brain with a skill against the same brain without it. Its results go in a second table of the board. A task file with `"against": "minus-skill"` is used for that comparison only
 - Skill tests: the root `checks.json` that the session start builds no longer counts as a file the run changed
 - The gate reads a command after PowerShell `param(...)`, after a `\n` in `$'...'`, and a folder after `find -L`. A yes for one write ends with your next prompt, even when that write never ran (gate 0.2.9)
