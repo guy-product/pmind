@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- After a send, `/deslop` says at most that the text was shortened: no word counts, percentages, checks or list of cuts
 - The automatic de-slop hook also holds a `gh` body the shell reads when the call runs (`--body "$(cat f.md)"`, `"$body"`, `(Get-Content f.md -Raw)`), and text sent with `gh api` (a `body=` field or `--input`)
 - PERSONAL.md § Writing taste, De-slop takes `on release`: only text sent or published through a tool gets the pass, and a draft or report that is only written gets none. The default stays `always`
   - Step, only to use it: set the row, then run `py -3 core/scripts/make_config.py`
