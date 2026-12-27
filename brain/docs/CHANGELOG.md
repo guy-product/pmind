@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase upstream main`, read the en
 
 ## Unreleased
 
+- `/whats-open` lists an item from meeting notes as meeting notes, keeps unclear items off the numbered list, and shows one list with no headings in it
 - `/strategy-check` no longer stops on an empty `strategy.md`: it says so, offers the roadmap steps and goes on
 - `/notes` files a date or number with no subject as written, and says its subject is open
 - Skill tests: `--in-words` next to `--against minus-skill` asks in plain words, with no slash command, and records whether the skill was loaded. A task can list earlier messages in `before`, sent as real turns of one session. A set can name its own two sides (`arm_lines`) and stand-in programs for what it sends (`stub_bin`)
