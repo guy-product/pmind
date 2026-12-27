@@ -3,8 +3,11 @@
 
 Files to send, artifacts, and anything a tool sends out get the pass; an answer in the chat does not.
 Three hook events, one file. Python 3, standard library only. Silent unless PERSONAL.md
-§ Writing taste sets De-slop to always (read through brain.config.json `writing.deslop`, else the PERSONAL.md
-row; the default is always, as in core/scripts/make_config.py DEFAULT_WRITING).
+§ Writing taste sets De-slop to always or on release (read through brain.config.json `writing.deslop`, else the
+PERSONAL.md row; the default is always, as in core/scripts/make_config.py DEFAULT_WRITING).
+
+always: all three events below. on release: pretool only, so an ask or a file that is only written fires nothing.
+on ask: none of them.
 
   deslop_auto.py prompt   UserPromptSubmit. An ask that makes text to send (write, draft or update a
                           post, message, email, PRD, doc, deck, status ...) gets one line of context:
@@ -131,13 +134,14 @@ def located(text):
             "outside it (AGENTS.md § Never store or send).")
 
 
-def _on_ask(value):
+def _read_mode(value):
     """The row's value, read as make_config.py reads it: backticks and quotes around it do not count."""
-    return str(value).replace("`", "").strip().strip("\"'").strip().lower().startswith("on ask")
+    v = str(value).replace("`", "").strip().strip("\"'").strip().lower()
+    return next((m for m in ("on ask", "on release") if v.startswith(m)), "always")
 
 
 def mode():
-    """always or on ask. An explicit PM_BRAIN_CONFIG or BRAIN_CONFIG file wins; then the PERSONAL.md row (the source
+    """always, on release or on ask. An explicit PM_BRAIN_CONFIG or BRAIN_CONFIG file wins; then the PERSONAL.md row (the source
     of truth, which brain.config.json is generated from); then brain.config.json writing.deslop; else always.
     The row comes before the generated file because the file can be stale until make_config.py reruns
     (seen 2026-12-18: the row said always, the file still said on ask, and the hook stayed silent)."""
@@ -148,7 +152,7 @@ def mode():
             except (OSError, ValueError):
                 v = None
             if v:
-                return "on ask" if _on_ask(v) else "always"
+                return _read_mode(v)
         return None
     for cfg in (os.environ.get("PM_BRAIN_CONFIG"), os.environ.get("BRAIN_CONFIG")):
         v = from_cfg(cfg)
@@ -157,7 +161,7 @@ def mode():
     try:
         for line in (ROOT / "personal" / "PERSONAL.md").read_text("utf-8").splitlines():
             if line.startswith("- De-slop:"):
-                return "on ask" if _on_ask(line[len("- De-slop:"):]) else "always"
+                return _read_mode(line[len("- De-slop:"):])
     except OSError:
         pass
     return from_cfg(ROOT / "brain.config.json") or "always"
@@ -495,7 +499,7 @@ def pretool_reason(name, inp, entries, session=None, state=None):
         state.write_text(json.dumps(seen), "utf-8")
     except OSError:
         return None  # no state, no denial: a denial that cannot be released would loop
-    return (f"{LABEL} De-slop is always (PERSONAL.md § Writing taste): {what} leaves Claude and has not had the "
+    return (f"{LABEL} De-slop runs on what is sent or published (PERSONAL.md § Writing taste): {what} leaves Claude and has not had the "
             "pass this turn. Run /deslop on this text first (.claude/commands/deslop.md; save it to a file under "
             "drafts/ if it has none), put the final text in the call, then retry. Code, data and HTML structure "
             "stay as they are; only the prose changes.")
@@ -523,7 +527,8 @@ def main(argv):
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8-sig", "replace") or "{}")
     except ValueError:
         payload = {}
-    if mode() != "always":
+    m = mode()
+    if m == "on ask" or (m == "on release" and event != "pretool"):
         return 0
     if event == "prompt":
         prompt = payload.get("prompt") or ""

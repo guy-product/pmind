@@ -77,6 +77,11 @@ class PromptTest(unittest.TestCase):
         self.assertTrue(D.is_send_ask("/notes, write a status message for Sam"))
         self.assertEqual(self.run_hook("prompt", {"prompt": "/notes, write a status message for Sam"}), [])
         self.assertEqual(self.run_hook("prompt", {"prompt": "Draft an email to Noa"}, mode="on ask"), [])
+        # On release: an ask for a report and a handoff is internal work, and so is an ask for a draft.
+        internal = "update REPORT.md and write the status report, then draft the handoff message for the other window"
+        self.assertTrue(self.run_hook("prompt", {"prompt": internal}), "always still fires on it")
+        for p in (internal, "Draft an email to Noa"):
+            self.assertEqual(self.run_hook("prompt", {"prompt": p}, mode="on release"), [], p)
         self.assertEqual(self.run_hook("prompt", {"prompt": "<task-notification>Write the post</task-notification>"}), [])
         self.assertNotIn("run /deslop", "".join(self.run_hook("prompt", {"prompt": "Draft a message to the coordinator agent"})))
 
@@ -505,6 +510,23 @@ class WrapperTest(unittest.TestCase):
             self.assertEqual((r.returncode, r.stderr.strip()), (0, ""), event)
             self.assertIn(want, r.stdout, event)
 
+    def test_on_release_only_the_outbound_call_is_held(self):
+        self.cfg.write_text(json.dumps({"writing": {"deslop": "on release"}}), "utf-8")
+        t = self.dir / "t.jsonl"
+        (self.dir / "report.md").write_text(PROSE, "utf-8")
+        t.write_text("\n".join(map(json.dumps, (user("Draft an email to Noa about the beta"),
+                                                 call("Write", file_path=str(self.dir / "report.md"))))), "utf-8")
+        for event, payload, want in (
+                ("prompt", {"prompt": "Draft an email to Noa"}, ""),
+                ("stop", {"transcript_path": str(t)}, ""),
+                ("pretool", {"tool_name": "mcp__slack__slack_post_message", "tool_input": {"text": PROSE},
+                             "transcript_path": "nope", "session_id": f"release-{self.dir.name}"}, '"deny"'),
+                ("pretool", {"tool_name": "Bash", "tool_input": {"command": f"gh release create v1 --notes '{PROSE}'"},
+                             "transcript_path": "nope", "session_id": f"release-gh-{self.dir.name}"}, '"deny"')):
+            r = self.wrapper(event, payload)
+            self.assertEqual((r.returncode, r.stderr.strip()), (0, ""), event)
+            self.assertIn(want, r.stdout, event) if want else self.assertEqual(r.stdout.strip(), "", event)
+
     def test_the_same_content_is_held_once_a_session(self):
         t, f = self.dir / "t.jsonl", self.dir / "email.md"
         f.write_text(PROSE, "utf-8")
@@ -549,6 +571,9 @@ class ModeTest(unittest.TestCase):
             for k in ("PM_BRAIN_CONFIG", "BRAIN_CONFIG"):
                 __import__("os").environ.pop(k, None)
             self.assertEqual(D.mode(), "always")
+            for value in ("on release, only what is sent", "`on release`"):
+                (d / "personal" / "PERSONAL.md").write_text(f"- De-slop: {value}\n", "utf-8")
+                self.assertEqual(D.mode(), "on release", value)
             for value in ("`on ask`", '"on ask"', "on ask. Run /deslop when told"):
                 (d / "personal" / "PERSONAL.md").write_text(f"- De-slop: {value}\n", "utf-8")
                 self.assertEqual(D.mode(), "on ask", value)

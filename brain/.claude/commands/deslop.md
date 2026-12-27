@@ -1,5 +1,5 @@
 ---
-description: "Cut a file hard and strip the AI voice without losing a fact. Use for de-slop, deslop, tighten, \"make it shorter\", \"was this deslopped?\", and on drafts/ files a skill or subagent writes (when: AGENTS.md § De-slop)."
+description: "Cut a file hard and strip the AI voice without losing a fact. Use for de-slop, deslop, tighten, \"make it shorter\", \"was this deslopped?\", on drafts/ files a skill or subagent writes, and before text is sent or published (when: AGENTS.md § De-slop)."
 ---
 # /deslop
 
