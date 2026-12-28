@@ -16,24 +16,14 @@ What it does for you:
 
 [Open the interactive map](https://guy-product.github.io/pmind/). Click any box to light its path, from the inputs that feed it to the outputs it reaches.
 
-## Try it (about 5 minutes)
-
-Needs Claude Code and git, with your git name and email set (`git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`, once per machine).
+## Try it
 
 ```bash
-git clone https://github.com/guy-product/pmind my-brain
-cd my-brain
-bash brain/core/scripts/deploy.sh
-claude
+claude "install pmind from https://github.com/guy-product/pmind using its brain/docs/install.md"
+cd my-brain; claude "/start"
 ```
 
-On Windows in PowerShell, run the deploy line as `& "$env:ProgramFiles\Git\bin\bash.exe" brain/core/scripts/deploy.sh`: `bash` is not on the PowerShell path. In Git Bash the lines above work as they are.
-
-Install takes under a minute. Then type `/start`: about 25 short questions, one at a time, about 4 minutes; skip any you like.
-
-Or tell Claude Code: "install pmind from https://github.com/guy-product/pmind using its brain/docs/install.md".
-
-In Claude Cowork or the Claude desktop app, use the same brain as a plugin: [pmind-plugin](https://github.com/guy-product/pmind-plugin).
+In Claude Cowork or the Claude desktop app, use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
 
 ## More
 
