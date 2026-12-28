@@ -236,7 +236,7 @@ class SetupEvalTest(unittest.TestCase):
         args = types.SimpleNamespace(version=None, out=str(temp(self) / "none"), seed=1, samples=1, task=None, arms="P,Q")
         with contextlib.redirect_stdout(io.StringIO()) as buf:
             S.cmd_judge(args)
-        self.assertNotIn("Traceback", buf.getvalue())
+        self.assertIn('"pairs": 0', buf.getvalue())
 
     def test_every_question_the_setup_asks_gets_its_scripted_answer(self):
         S = load("setup/setup_eval.py")

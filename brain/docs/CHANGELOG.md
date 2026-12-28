@@ -5,7 +5,7 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 ## Unreleased
 
 - The public repo is now github.com/guy-product/pmind. Step, for a brain made before 2026-12-23: `git remote set-url upstream https://github.com/guy-product/pmind`, then `git remote set-url --push upstream no-push`
-- `Em dashes: none`, `never`, `no` or `0` in `personal/PERSONAL.md` § Writing taste reads as `zero`; it read as `allowed`. Any other word that is not one of a setting's choices is now named when the config is built
+- `Em dashes: none`, `never`, `no` or `0` in `personal/PERSONAL.md` § Writing taste reads as `zero`; it read as `allowed`. A value that is not one of a setting's choices is now named, with the setting, when `/start` or `make_config.py` builds the config
 - The lock on scoring files during a skill run also sees the PowerShell tool
 - Drafts saved with Windows line ends keep them, and their front matter is no longer rewritten by the de-slop fixes
 - `make_config.py --check` fails when a row in a checks.json is broken; it said the config was current

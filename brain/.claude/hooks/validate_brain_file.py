@@ -366,8 +366,12 @@ def spec_problems(path, rel, root):
 HEB = "\u0590-\u05ff"
 # A " between two Hebrew letters is an abbreviation mark (gershayim), part of the word, never a quote mark.
 # An inch mark (27") still pairs as a quote mark.
-_QM = rf'(?:(?<![{HEB}])"|"(?![{HEB}]))'
-QUOTE_RE = re.compile(rf'{_QM}((?:[^"\n]|(?<=[{HEB}])"(?=[{HEB}]))+){_QM}|\u201c([^\u201d\n]+)\u201d')
+# One case is a quote mark: a " right after a word that is only one or two prefix letters, with two or more letters next.
+PRE = "\u05d1\u05d4\u05d5\u05db\u05dc\u05de\u05e9"
+_AFTER_PREFIX = rf'(?:(?<=(?<![{HEB}])[{PRE}])|(?<=(?<![{HEB}])[{PRE}][{PRE}]))"(?=[{HEB}]{{2}})'
+_QM = rf'(?:(?<![{HEB}])"|"(?![{HEB}])|{_AFTER_PREFIX})'
+_BODY = rf'(?:[^"\n]|(?!{_AFTER_PREFIX})(?<=[{HEB}])"(?=[{HEB}]))+'
+QUOTE_RE = re.compile(rf'{_QM}({_BODY}){_QM}|\u201c([^\u201d\n]+)\u201d')
 QUOTE_MIN = 20
 QUOTE_CUT_RE = re.compile(r"\.\.\.|\u2026|\[[^\]]*\]")
 QUOTE_FOLD = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
@@ -541,9 +545,16 @@ def bash_writes_locked(cmd):
 
 
 def locked_rel(path):
-    """The scoring-file part of a path ('core/evals/...'), or '' when the path is not a scoring file."""
-    m = LOCKED_RE.search(str(path).replace("\\", "/"))
-    return m.group(0) if m else ""
+    """The scoring-file part of a path ('core/evals/...'), or '' when the path is not a scoring file. A full
+    path counts only inside a brain: another project's checks.json is that project's own file."""
+    text = str(path).replace("\\", "/")
+    m = LOCKED_RE.search(text)
+    if not m:
+        return ""
+    root = Path(text[:m.start()] or ".")
+    if Path(text).is_absolute() and root.is_dir() and not ((root / "knowledge").is_dir() and (root / "decisions").is_dir()):
+        return ""
+    return m.group(0)
 
 
 def brain_skill(name):
@@ -611,6 +622,8 @@ def lock_problem(payload):
         hit = next((h for h in hits if h), "")
     elif tool in ("Bash", "PowerShell"):
         cmd = str(ti.get("command") or "")
+        if tool == "PowerShell":
+            cmd = cmd.replace("\\", "/")   # a backslash is a path separator there, never an escape
         m = LOCKED_RE.search(cmd)
         hit = m.group(0) if m and bash_writes_locked(cmd) else ""
     else:

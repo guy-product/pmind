@@ -436,6 +436,10 @@ class StartTest(unittest.TestCase):
         self.run_start({"company.name": "Acme Notes"}, "--dry-run")
         self.assertFalse((self.tmp / "brain.config.json").exists())
 
+    def test_an_answer_outside_the_choices_is_named(self):
+        out = self.run_start({"company.name": "Acme Notes", "me.em_dashes": "sometimes"})
+        self.assertIn("'sometimes' is not one of", out)
+
     def test_no_missing_installer_skill_named(self):
         out = self.run_start({"company.name": "Acme Notes", "install.quarters": "Calendar quarters"})
         self.assertNotIn("pm-brain-install", out)

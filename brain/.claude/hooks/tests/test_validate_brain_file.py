@@ -613,6 +613,25 @@ class HookTest(unittest.TestCase):
         for rel in ("my-checks.json", "checks.jsonl", "score/evals/x.md", "core/mods/reply-check/README.md"):
             self.assertEqual(run(self.pre("Edit", {"file_path": f"C:/b/{rel}"}, t))[0], 0, rel)
 
+    def test_lock_leaves_another_projects_files_and_powershell_reads(self):
+        t = self.transcript(self.user("<command-name>/stress</command-name>"))
+        other = self.tmp / "other-project"
+        (other / "company").mkdir(parents=True)
+        for rel in ("checks.json", "company/checks.json"):
+            self.assertEqual(run(self.pre("Edit", {"file_path": str(other / rel)}, t))[0], 0, rel)
+        for cmd in ("Get-ChildItem core\\evals\\", 'Get-ChildItem "C:\\b\\core\\evals\\"',
+                    'Get-Content core/evals/x.md; Write-Output "C:\\Users\\"'):
+            self.assertEqual(run(self.pre("PowerShell", {"command": cmd}, t))[0], 0, cmd)
+
+    def test_a_quote_after_a_hebrew_prefix_letter_is_a_quote(self):
+        V = load_hook()
+        said = "\u05d4\u05d9\u05d9\u05e6\u05d5\u05d0 \u05d4\u05d5\u05d0 \u05d4\u05d7\u05dc\u05e7 \u05d4\u05db\u05d9 \u05d8\u05d5\u05d1"
+        ceo = '\u05de\u05e0\u05db"\u05dc'
+        for line, want in ((f'\u05d0\u05de\u05e8\u05d4 \u05e9"{said}"', [said]), (f'\u05d5\u05e9"{said}"', [said]),
+                           (f'{ceo} "{said}"', [said]), (f'"{ceo} {said}"', [f"{ceo} {said}"]),
+                           ('5 \u05e9"\u05d7 \u05d1\u05de\u05d5"\u05de', [])):
+            self.assertEqual([m.group(1) for m in V.QUOTE_RE.finditer(line)], want, line)
+
     def test_lock_ties_a_bash_write_to_its_target(self):
         t = self.transcript(self.user("<command-name>/save</command-name>"))
         allowed = ("bash core/scripts/selftest.sh 2>&1 | tee out.txt",

@@ -49,6 +49,11 @@ class DeslopCliTest(unittest.TestCase):
             run(flag, self.f, cwd=self.tmp)
             self.assertNotIn("in order to", self.f.read_text("utf-8"))
 
+    def test_one_stray_crlf_does_not_turn_the_file(self):
+        self.f.write_bytes(b"One line.\r\nTwo lines.\nWe utilize the export.\n")
+        run("--write", self.f, cwd=self.tmp)
+        self.assertEqual(self.f.read_bytes(), b"One line.\nTwo lines.\nWe use the export.\n")
+
     def test_write_keeps_crlf_line_ends_and_front_matter(self):
         self.f.write_bytes(b"---\r\nterms: in order to utilize\r\n---\r\n\r\nWe utilize the export.\r\n")
         run("--write", self.f, cwd=self.tmp)

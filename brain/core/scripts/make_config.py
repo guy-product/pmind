@@ -162,16 +162,17 @@ WRITING_CHOICES = {
 def choice(value: str | None, key: str, warn=None) -> str:
     """A Writing taste value read as one of WRITING_CHOICES[key] (its first words), else the default.
     "as in the template" reads as template. Any non-letter may follow the choice, so "on ask. Run
-    /deslop only when ..." reads as on ask. Em dashes "none", "never", "no" or 0 reads as zero. Any other word
-    is named to warn, and the default stands."""
+    /deslop only when ..." reads as on ask. Em dashes "none", "never", "no" or 0, alone, reads as zero. Any other
+    value is named to warn with its setting, and the default stands."""
     v = unsourced(value or "").lower().strip('"`').strip()
-    if key == "emDashes" and re.match(r"(?:none|never|no|0)(?![a-z0-9])", v):
+    if key == "emDashes" and re.fullmatch(r"(?:none|never|no|0|no em dashes)[.!]?", v):
         return "zero"
     for c in WRITING_CHOICES[key]:
         if re.match(rf"{re.escape(c)}(?![a-z])", v) or (c == "template" and "template" in v):
             return c
-    if warn and not is_unset(v):
-        warn(f"PERSONAL.md § Writing taste: {v!r} is not one of {', '.join(WRITING_CHOICES[key])}; read as {DEFAULT_WRITING[key]}")
+    if warn and v and not re.fullmatch(r"<[^>]*>", v):
+        label = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", key).lower()
+        warn(f"PERSONAL.md § Writing taste, {label}: {v!r} is not one of {', '.join(WRITING_CHOICES[key])}; read as {DEFAULT_WRITING[key]}")
     return DEFAULT_WRITING[key]
 
 

@@ -738,7 +738,7 @@ def do_sent(draft: pathlib.Path, config, brain, meta, store) -> int:
     if in_git:
         old_path = draft.resolve().relative_to(brain).as_posix()
         print(f"staged; commit by path: git -C \"{brain.as_posix()}\" commit -m \"sent: {rel.as_posix()}\" -- "
-              f"{old_path if tracked else ''} {' '.join(paths)}".replace("  ", " "))
+              + " ".join(f'"{p}"' if " " in p else p for p in ([old_path] if tracked else []) + paths))
     return 0
 
 
@@ -761,7 +761,7 @@ def run(a) -> int:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise Usage(f"{draft}: not UTF-8 text") from None
-    crlf = "\r\n" in text  # checked and fixed as LF text, written back with the draft's own line ends
+    crlf = text.count("\r\n") * 2 > text.count("\n")  # worked on as LF text, written back with the line end most lines use
     text = text.replace("\r\n", "\n")
     fmt = "html" if draft.suffix.lower() in (".html", ".htm") else "md"
     meta, front_n = front_matter(text) if fmt == "md" else ({}, 0)

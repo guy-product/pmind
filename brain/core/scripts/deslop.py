@@ -1667,7 +1667,7 @@ def main(argv):
         try:
             with open(p, encoding="utf-8", newline="") as fh:
                 src = fh.read()
-            crlf = "\r\n" in src  # worked on as LF text, written back with the file's own line ends
+            crlf = src.count("\r\n") * 2 > src.count("\n")  # worked on as LF text, written back with the line end most lines use
             src = src.replace("\r\n", "\n")
         except Exception as err:
             print(f"deslop: could not read {p}: {err}", file=sys.stderr)

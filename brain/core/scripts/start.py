@@ -1062,6 +1062,9 @@ def make_config(root, here):
             print("  " + line)
         return False
     print("\n" + (r.stdout.strip() or "make_config: done"))
+    for line in r.stderr.strip().splitlines():
+        if "is not one of" in line:   # an answer outside a setting's choices
+            print("  " + line)
     return True
 
 
