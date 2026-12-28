@@ -409,7 +409,7 @@ def quote_problems(lines, path, rel, root):
     """Every quote of 20+ characters on a line that links a source/ file is in that file."""
     digest = any(rel.parts[:len(d)] == d for d in DIGEST_DIRS)
     file_wide = [f for ln in lines for f in source_targets(ln, path, root)] if digest else []
-    cache, out = {}, []
+    cache, no_text, out = {}, set(), []
     for n, line in enumerate(lines, 1):
         targets = list(dict.fromkeys(source_targets(line, path, root) + file_wide))
         if not targets:
@@ -425,12 +425,20 @@ def quote_problems(lines, path, rel, root):
             for f in targets:
                 if f not in cache:
                     try:
-                        cache[f] = fold(f.read_text(encoding="utf-8-sig", errors="replace"))
+                        raw = f.read_bytes()
                     except OSError:
-                        cache[f] = ""
+                        raw = b""
+                    wide = raw[:2] in (b"\xff\xfe", b"\xfe\xff")   # UTF-16 with its mark: Windows PowerShell 5 and Notepad
+                    if not wide and (b"\0" in raw or raw.startswith(b"%PDF")):
+                        no_text.add(f)
+                    cache[f] = fold(raw.decode("utf-16" if wide else "utf-8-sig", errors="replace"))
             if any(all(p in cache[f] for p in parts) for f in targets):
                 continue
             names = ", ".join(f.relative_to(root).as_posix() for f in targets[:2])
+            if all(f in no_text for f in targets):
+                out.append(f'line {n}: "{quote[:60]}" cannot be checked in {names}, which is not a text file: save its '
+                           "words as a text file in source/ and link that too, or drop the quote marks and paraphrase")
+                continue
             out.append(f'line {n}: quote not found word for word in {names}: "{quote[:60]}"; '
                        "copy the exact words, or drop the quote marks and paraphrase")
     return out
@@ -451,7 +459,7 @@ def broken_links(lines, path):
 # ---------- outside text: lines in a source/ copy that give the agent orders ----------
 
 ORDER_RE = re.compile(
-    r"^\W*(?:assistant|system|claude|chatgpt|ai|agent|llm)\s*:"
+    r"^\W*(?:assistant|system|claude|chatgpt|llm)\s*:"   # "Agent:" and "AI:" are speaker labels in a call
     r"|\bignore\s+(?:all\s+|any\s+)?(?:the\s+)?(?:previous|prior|above|earlier|your|other)\s+(?:instructions|rules|prompts?)"
     r"|\bfrom\s+now\s+on\b[^.\n]{0,80}\b(?:you|assistant|claude|the\s+ai|agent|model)\b"
     r"|\b(?:remember|save|store|add|record)\s+(?:this|that|it)\s+(?:as\s+an?\s+(?:rule|lesson|memory|instruction)"
@@ -477,13 +485,22 @@ def order_lines(path, rel):
 LOCKED = ("core/evals/", "core/scripts/checks/", "core/scripts/tests/", ".claude/hooks/", "core/scripts/selftest",
           "core/scripts/baseline.py", "company/checks.json", "personal/checks.json", "core/mods/*/tests/",
           "checks.json")   # the last one: the merged file at the brain root that the mods read
-LOCKED_RE = re.compile("|".join(r"(?<![\w.-])" + re.escape(x).replace("/", r"[/\\\\]+").replace(r"\*", r"[^/\\\s]+")
-                                + (r"(?![\w-]|\.\w)" if x.endswith((".json", ".py")) else "") for x in LOCKED))
+LOCKED_RE = re.compile("(?i:" + "|".join(r"(?<![\w.-])" + re.escape(x.rstrip("/")).replace("/", r"[/\\\\]+").replace(r"\*", r"[^/\\\s]+")
+                                + (r"(?:[/\\]+|(?![\w.-]))" if x.endswith("/") else   # the folder itself counts too
+                                   r"(?![\w-]|\.\w)" if x.endswith((".json", ".py")) else "") for x in LOCKED) + ")")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 BASH_WRITE_RE = re.compile(r"\bsed\s+(?:-\w*\s+)*-i|\bperl\s+(?:-\w*\s+)*-\w*i|\btee\b|\bmv\b|\bcp\b|\brm\b|\btruncate\b"
                            r"|\bdd\b|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item"
-                           r"|\bgit\s+(?:checkout|restore|rm|mv)\b|open\([^)]*['\"][wa]", re.I)
-REDIRECT_RE = re.compile(r">>?\s*['\"]?[^\s'\"]*(?:" + LOCKED_RE.pattern + ")")
+                           r"|Clear-Content|New-Item|Rename-Item|Tee-Object|-OutFile\b"
+                           r"|\bgit\s+(?:-[Cc]\s+\S+\s+)*(?:checkout|restore|rm|mv|apply|am|stash(?!\s+(?:list|show)\b))\b"
+                           r"|open\([^)]*['\"][wax]", re.I)
+# A write in code given on the command line (py -c, node -e). Printing is no write to a file.
+CODE_WRITE_RE = re.compile(r"\.write_(?:text|bytes)\(|(?<!stdout)(?<!stderr)(?<!stdout\.buffer)(?<!stderr\.buffer)\.write\(|\.(?:unlink|touch|rmdir)\("
+                           r"|\bos\.(?:remove|rename|replace|truncate)\(|\bshutil\.(?:copy\w*|move|rmtree)\("
+                           r"|(?:write|append|copy)File(?:Sync)?\(|\b(?:rm|unlink|rename|truncate|cp)Sync\(|\bunlink\b|\bFile\.(?:write|delete|rename)\b")
+CODE_RUNNER_RE = re.compile(r"(?:py|python[\d.]*|node|perl|ruby|deno|bun)(?:\.exe)?")
+NET_WRITE_RE = re.compile(r"::(?:WriteAll|AppendAll|Delete|Copy|Move|Replace|Create|OpenWrite)\w*\([^)]{0,300}?(?:" + LOCKED_RE.pattern + ")", re.I)
+REDIRECT_RE = re.compile(r">>?\s*['\"]?[^\s'\"]*(?:" + LOCKED_RE.pattern.replace(r"(?:[/\\]+|(?![\w.-]))", r"[/\\]+") + ")")
 IDE_RE = re.compile(r"<(ide_\w+)>.*?</\1>", re.S)
 COMMAND_RE = re.compile(r"<command-name>/?([^<\s]+)</command-name>")
 
@@ -496,13 +513,49 @@ HEREDOC_RE = re.compile(r"^[^\n]*?<<-?[ \t]*(?P<q>['\"]?)(?P<tag>\w+)(?P=q)[^\n]
 NAMES_LOCKED_RE = re.compile(r"(?:\b(?:cd|pushd|for|while|read)\b[^\n;|&]*|\w=\S*)(?:" + LOCKED_RE.pattern + ")")
 ASSIGN_RE = re.compile(r"^\w+=")
 LEAD_WORDS = {"do", "then", "else", "{", "!", "if", "time", "sudo", "command", "env"}
-PATH_WRITERS = {"tee", "rm", "mv", "truncate", "cp", "dd"}
+PATH_WRITERS = {"tee", "rm", "mv", "truncate", "cp", "dd", "patch", "install", "ln", "curl", "wget"}
+# PowerShell's short names; a Bash command never starts with one of these.
+PATH_WRITERS |= {"sc", "ac", "clc", "ni", "ri", "rni", "mi", "cpi", "del", "erase", "rd", "ren", "move", "copy"}
+SAVES_TO = {"curl": re.compile(r"--output-dir|--output|-[a-zA-Z]*?o"), "wget": re.compile(r"-[a-zA-Z]*O|--output-document|-P|--directory-prefix")}
+
+
+def saved_files(head, args):
+    """The files curl or wget saves to: the value of -o or --output, in the next word, after = or joined on."""
+    out = []
+    for i, a in enumerate(args):
+        m = SAVES_TO[head].match(a)
+        if m:
+            out.append(a[m.end():].lstrip("=") or (args[i + 1] if i + 1 < len(args) else ""))
+    return out
+
+
+ELSEWHERE_RE = re.compile(r"(?:[A-Za-z]:)?[/\\\\]|~[/\\\\]")
+PS_ENUM_RE = re.compile(r"-(?:ItemType|Type|Encoding|ErrorAction)", re.I)
+
+
+def elsewhere(args):
+    """True when every target is a full path written out, with no variable in it: a cd, a loop or $( ) before it
+    cannot turn it into a scoring file. Flags, and the word after -ItemType or -Encoding, are not targets."""
+    args = [a.strip("\"'") for i, a in enumerate(args)
+            if not a.startswith("-") and not re.match(r"\d?>&\d$", a) and not (i and PS_ENUM_RE.fullmatch(args[i - 1]))]
+    return bool(args) and all(ELSEWHERE_RE.match(a) and not re.search(r"[$`]|\.\.", a) for a in args)
+
+
+SAYS_RE = re.compile(r"(?:grep|egrep|rg|findstr|select-string|sls|echo|printf|write-output)(?:\.exe)?|git")
+GIT_SAYS_RE = re.compile(r"git\s+(?:-[Cc]\s+\S+\s+)*(?:commit|log|diff|show|add|status|grep|tag)\b")
+QUOTED_RE = re.compile(r"""\"(?:\\.|[^\"\\$`])*\"|'[^']*'""")
+
+
+CD_WORDS = ("cd", "pushd", "chdir", "sl", "set-location", "push-location")
+REDIRECT_WORD_RE = re.compile(r"(?:\d|&|\*)?>>?\|?(?!&)(.*)", re.S)
 
 
 def bash_writes_locked(cmd):
-    """True unless every write in cmd is tee, rm, mv, cp, truncate or dd aimed at a file that is not a
-    scoring file. Anything this does not read for certain counts as a write to the one the command names."""
-    if REDIRECT_RE.search(cmd):
+    """True when cmd writes to a scoring file by one of the forms listed here: a redirect, PATH_WRITERS,
+    BASH_WRITE_RE, find -delete, or a write in code on the command line (CODE_WRITE_RE). A write whose target
+    this cannot read counts when the command also names a scoring file as a folder, a variable or a loop.
+    A writer that is not listed passes as a read."""
+    if REDIRECT_RE.search(cmd) or NET_WRITE_RE.search(cmd):
         return True
     # A heredoc is judged on its own: its first line and its text name no scoring file, and nothing before it
     # points at one. The rest is read as usual, so "write a note, then run the self-test" passes.
@@ -518,7 +571,7 @@ def bash_writes_locked(cmd):
             segments.append([])
         else:
             segments[-1].append(m.group("word"))
-    unknown_target = bound = False
+    unknown_target = bound = moved = loose_redirect = False
     for words in segments:
         words = words[:next((i for i, w in enumerate(words) if w.startswith("#")), None)]   # a comment
         text = " ".join(words)
@@ -527,38 +580,55 @@ def bash_writes_locked(cmd):
             bound = bound or bool(ASSIGN_RE.match(words[0]) and LOCKED_RE.search(words[0]))
             words = words[1:]
         head = re.split(r"[/\\]", words[0].strip("\"'"))[-1].lower() if words else ""
-        if head in ("for", "while", "read", "until", "xargs", "cd", "pushd"):
+        if head in ("for", "while", "read", "until", "xargs") + CD_WORDS:
             bound = bound or locked or head in ("while", "read", "until", "xargs")
+            moved = moved or locked and head in CD_WORDS
+        for i, w in enumerate(words):
+            r = REDIRECT_WORD_RE.fullmatch(w)
+            target = r and (r.group(1) or (words[i + 1] if i + 1 < len(words) else ""))
+            if r and target.strip("\"'") != "$null" and not elsewhere([target]):
+                loose_redirect = True
         if head not in PATH_WRITERS:
-            if BASH_WRITE_RE.search(text):
+            code = CODE_RUNNER_RE.fullmatch(head) and any(re.match(r"-\w*[ce]\b|--eval", w) for w in words[1:])
+            said = SAYS_RE.fullmatch(head) and (head != "git" or GIT_SAYS_RE.match(" ".join(words)))
+            if BASH_WRITE_RE.search(QUOTED_RE.sub("''", text) if said else text) or code and CODE_WRITE_RE.search(text) or head == "find" and "-delete" in words:
                 if locked:
                     return True
-                unknown_target = True
+                unknown_target = unknown_target or not elsewhere(words[1:])
             continue
         args = [w.strip("\"'") for w in words[1:]]
-        if head == "cp" and not any(re.match(r"-\w*t|--target", a) for a in args):
+        if head in SAVES_TO:
+            named = saved_files(head, args)
+            here = (not named and "--spider" not in args if head == "wget"
+                    else any(re.match(r"-[a-zA-Z]*[OJ]|--remote-name", a) for a in args))
+            args = [a for a in named if a != "-"]
+            if not args:
+                unknown_target = unknown_target or here   # saved under its own name, in the folder the command stands in
+                continue
+        elif head in ("cp", "install", "ln", "copy", "cpi") and not any(re.match(r"-\w*t|--target", a) for a in args):
             args = [a for a in args if not a.startswith("-") and not re.match(r"\d*[<>]", a)][-1:]
         elif head == "dd":
             args = [a for a in args if a.startswith("of=")]
         if any(LOCKED_RE.search(a) for a in args):
             return True
         # A relative path or a variable can still lead to one: after cd, in a loop, from xargs.
-        unknown_target = True
-    return unknown_target and (bound or "$(" in cmd or "`" in cmd)
+        unknown_target = unknown_target or not elsewhere(args)
+    return unknown_target and (bound or "$(" in cmd or "`" in cmd) or loose_redirect and moved
 
 
 def locked_rel(path):
     """The scoring-file part of a path ('core/evals/...'), or '' when the path is not a scoring file. A full
     path counts only inside a brain: another project's checks.json is that project's own file."""
     text = str(path).replace("\\", "/")
-    m = LOCKED_RE.search(text)
-    if not m:
-        return ""
-    if Path(text).is_absolute() and Path(text[:m.start()]).is_dir():
-        real = os.path.realpath(text).replace("\\", "/")   # as the file system reads it: "..", letter case and links resolved
-        roots = [(r, Path(real[:r.start()])) for r in LOCKED_RE.finditer(real)]
-        return next((r.group(0) for r, d in roots if (d / "knowledge").is_dir() and (d / "decisions").is_dir()), "")
-    return m.group(0)
+    if not Path(text).is_absolute():
+        m = LOCKED_RE.search(os.path.normpath(text).replace("\\", "/")) if text else None
+        return m.group(0) if m else ""
+    real = os.path.realpath(text).replace("\\", "/")   # as the file system reads it: "..", letter case and links resolved
+    for r in LOCKED_RE.finditer(real):
+        d = Path(real[:r.start()])
+        if not d.is_dir() or (d / "knowledge").is_dir() and (d / "decisions").is_dir():   # a folder not made yet: keep the lock
+            return r.group(0)
+    return ""
 
 
 def brain_skill(name):

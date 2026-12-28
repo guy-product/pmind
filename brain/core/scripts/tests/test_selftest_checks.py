@@ -1608,6 +1608,17 @@ class RulesTest(unittest.TestCase):
         self.assertIn("inbox: two.md has no line in MEMORY.md", out)
         self.assertNotIn("one.md has no line", out)
 
+    def test_inbox_rule_linked_from_the_home_claude_md_loads(self):
+        from unittest import mock
+        self.put("one.md", "rule\n", self.inbox)
+        self.put("MEMORY.md", "# Index\n", self.inbox)
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(rmtree, home, ignore_errors=True)
+        for text, want in ((f"- [One](C:/x/{self.inbox.name}/one.md): first\n", sc.PASS), ("- [One](C:/other/one.md)\n", sc.FAIL)):
+            (home / "CLAUDE.md").write_text(text, encoding="utf-8")
+            with mock.patch.object(sc.pathlib.Path, "home", return_value=home):
+                self.assertEqual(run("rules", "--root", str(self.root), "--inbox", str(self.inbox))[0], want, text)
+
     def test_inbox_with_no_index_fails(self):
         self.put("one.md", "rule\n", self.inbox)
         code, out = run("rules", "--root", str(self.root), "--inbox", str(self.inbox))

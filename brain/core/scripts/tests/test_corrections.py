@@ -552,6 +552,26 @@ Already recorded, not picks (1): a rule item already holds these messages.
         self.assertIn("added:", out)
         self.assertIn("after:  2026-12-12", out)
 
+    def test_a_lesson_pick_counts_once_however_often_it_is_applied(self):
+        head, tail = "1. New lesson in `core/skills/stress/lessons.md`: `", " | count 1 helpful 0 harmful 0 last 2026-12-12` | \"x\""
+        draft = head + '2026-12-12 | 2. Run the checks | "x" | name every risk' + tail + "\r\n"
+        lessons = self.brain / "core/skills/stress/lessons.md"
+        path = self.brain / "drafts/y-corrections.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(draft.encode("utf-8"))
+        run = lambda *x: self.run_main("apply", "drafts/y-corrections.md", "--pick", "1,1", "--brain", str(self.brain), "--today", "2026-12-17", *x)
+        run("--dry-run")
+        self.assertEqual(path.read_bytes(), draft.encode("utf-8"))      # a dry run notes nothing
+        code, out = run()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Noted in y-corrections.md as applied: 1", out)
+        self.assertEqual(path.read_bytes().count(b"\r\n"), path.read_bytes().count(b"\n"))
+        first = lessons.read_bytes()
+        self.assertIn(b"count 1 ", first)
+        code, out = run()
+        self.assertEqual((code, lessons.read_bytes()), (0, first))
+        self.assertIn("already applied on 2026-12-17", out)
+
     def test_apply_unknown_pick_number_writes_nothing(self):
         before = {p: p.read_bytes() for p in self.brain.rglob("*") if p.is_file() and "drafts" not in p.parts}
         code, out = self.apply("1,42")
