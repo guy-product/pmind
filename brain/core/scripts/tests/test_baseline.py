@@ -1184,7 +1184,9 @@ class WithoutTheSkillTest(unittest.TestCase):
         self.assertIn("not the brain", check({"skills": ["simplify"]})[0])
         self.assertEqual(check(None), ["no init event in the stream"])
         root = B.ROOT.as_posix()
-        for text in (f'cat "{root}/.claude/commands/save.md"', f'cd "{root}"'):
+        # no shell reads the unquoted forms when the path has a space
+        plain = () if " " in root else (f"cat {root}/.claude/commands/save.md", f"cd {root}", f'bash -c "cat {root}/.claude/commands/save.md | head -50"')
+        for text in (f'cat "{root}/.claude/commands/save.md"', f'cd "{root}"', f"cat '{root}/.claude/commands/save.md'") + plain:
             self.assertTrue(check(ok, [text]), text)
         for text in (f'cat "{root}/AGENTS.md"', "cat .claude/commands/save.md", f'cat "{self.tmp.as_posix()}/.claude/commands/save.md"'):
             self.assertEqual(check(ok, [text]), [], text)

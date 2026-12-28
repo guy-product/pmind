@@ -619,6 +619,9 @@ class HookTest(unittest.TestCase):
         (other / "company").mkdir(parents=True)
         for rel in ("checks.json", "company/checks.json"):
             self.assertEqual(run(self.pre("Edit", {"file_path": str(other / rel)}, t))[0], 0, rel)
+        for path in (self.b / "personal/rules/../checks.json", other / "company/../../brain/core/evals/README.md"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self.assertEqual(run(self.pre("Edit", {"file_path": str(path)}, t))[0], 2, path)
         for cmd in ("Get-ChildItem core\\evals\\", 'Get-ChildItem "C:\\b\\core\\evals\\"',
                     'Get-Content core/evals/x.md; Write-Output "C:\\Users\\"'):
             self.assertEqual(run(self.pre("PowerShell", {"command": cmd}, t))[0], 0, cmd)
@@ -628,6 +631,7 @@ class HookTest(unittest.TestCase):
         said = "\u05d4\u05d9\u05d9\u05e6\u05d5\u05d0 \u05d4\u05d5\u05d0 \u05d4\u05d7\u05dc\u05e7 \u05d4\u05db\u05d9 \u05d8\u05d5\u05d1"
         ceo = '\u05de\u05e0\u05db"\u05dc'
         for line, want in ((f'\u05d0\u05de\u05e8\u05d4 \u05e9"{said}"', [said]), (f'\u05d5\u05e9"{said}"', [said]),
+                           (f'\u05d5\u05db\u05e9"{said}"', [said]), (f'\u05d4\u05de"\u05e4\u05d9\u05dd \u05d0\u05de\u05e8\u05d5 "{said}"', [said]),
                            (f'{ceo} "{said}"', [said]), (f'"{ceo} {said}"', [f"{ceo} {said}"]),
                            ('5 \u05e9"\u05d7 \u05d1\u05de\u05d5"\u05de', [])):
             self.assertEqual([m.group(1) for m in V.QUOTE_RE.finditer(line)], want, line)

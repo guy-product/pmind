@@ -928,8 +928,13 @@ def skill_used(stream, skill):
     return sorted(out)
 
 
+# A quoted string that opens with a path is one path: "D:/My Brain/x.md". Any other quoted text is a command or words
+# (bash -c "cat D:/brain/x.md | head", "see D:/brain for the note"), where a path ends at its first space.
+PATH_QUOTE = re.compile(r"""(["'])(?=~|\$|[A-Za-z]:[\\/]|/)(?:(?!\1)[^\n])*\1""")
+
+
 def hold_spaces(text):
-    """The text with \\0 for each space inside a double-quoted string, and in a line that is one path on this machine
+    """The text with \\0 for each space inside a quoted path, and in a line that is one path on this machine
     (a Read or Grep path), so ABS_PATH keeps a path with a space whole."""
     lines = []
     for line in text.split("\n"):
@@ -937,7 +942,7 @@ def hold_spaces(text):
         if " " in s and (os.path.exists(s) or os.path.isdir(os.path.dirname(s))):
             line = line.replace(" ", "\0")
         else:
-            line = re.sub(r'"[^"\n]*"', lambda m: m.group(0).replace(" ", "\0"), line)
+            line = PATH_QUOTE.sub(lambda m: m.group(0).replace(" ", "\0"), line)
         lines.append(line)
     return "\n".join(lines)
 
@@ -954,7 +959,7 @@ def outside_paths(inputs, work, home=None):
     out = []
     for text in inputs:
         for root, rest in ABS_PATH.findall(hold_spaces(QUOTED_VAR.sub(r"\1", MATCH_OP.sub(" ", text)))):
-            path = (home.as_posix() if root.startswith(("~", "$")) else root) + rest.replace("\\", "/").replace("\0", " ")
+            path = (home.as_posix() if root.startswith(("~", "$")) else root) + rest.replace("\\", "/").replace("\0", " ").rstrip()
             drive = re.match(r"/([A-Za-z])/(.+)", path)
             if os.name == "nt" and drive:
                 path = f"{drive[1]}:/{drive[2]}"

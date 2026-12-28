@@ -366,9 +366,12 @@ def spec_problems(path, rel, root):
 HEB = "\u0590-\u05ff"
 # A " between two Hebrew letters is an abbreviation mark (gershayim), part of the word, never a quote mark.
 # An inch mark (27") still pairs as a quote mark.
-# One case is a quote mark: a " right after a word that is only one or two prefix letters, with two or more letters next.
+# One case is a quote mark: a " right after a word that is only one to three prefix letters, with two or more letters next.
 PRE = "\u05d1\u05d4\u05d5\u05db\u05dc\u05de\u05e9"
-_AFTER_PREFIX = rf'(?:(?<=(?<![{HEB}])[{PRE}])|(?<=(?<![{HEB}])[{PRE}][{PRE}]))"(?=[{HEB}]{{2}})'
+_GER = rf'(?<=[{HEB}])"(?=[{HEB}])'
+# ... and its closing mark follows on the line: a plural of a short abbreviation has none before the next opening mark.
+_AFTER_PREFIX = (rf'(?:(?<=(?<![{HEB}])[{PRE}])|(?<=(?<![{HEB}])[{PRE}][{PRE}])|(?<=(?<![{HEB}])[{PRE}][{PRE}][{PRE}]))"(?=[{HEB}]{{2}})'
+                 rf'(?=(?:[^"\n]|{_GER})*"(?![{HEB}]))')
 _QM = rf'(?:(?<![{HEB}])"|"(?![{HEB}])|{_AFTER_PREFIX})'
 _BODY = rf'(?:[^"\n]|(?!{_AFTER_PREFIX})(?<=[{HEB}])"(?=[{HEB}]))+'
 QUOTE_RE = re.compile(rf'{_QM}({_BODY}){_QM}|\u201c([^\u201d\n]+)\u201d')
@@ -551,9 +554,10 @@ def locked_rel(path):
     m = LOCKED_RE.search(text)
     if not m:
         return ""
-    root = Path(text[:m.start()] or ".")
-    if Path(text).is_absolute() and root.is_dir() and not ((root / "knowledge").is_dir() and (root / "decisions").is_dir()):
-        return ""
+    if Path(text).is_absolute() and Path(text[:m.start()]).is_dir():
+        real = os.path.realpath(text).replace("\\", "/")   # as the file system reads it: "..", letter case and links resolved
+        roots = [(r, Path(real[:r.start()])) for r in LOCKED_RE.finditer(real)]
+        return next((r.group(0) for r, d in roots if (d / "knowledge").is_dir() and (d / "decisions").is_dir()), "")
     return m.group(0)
 
 
