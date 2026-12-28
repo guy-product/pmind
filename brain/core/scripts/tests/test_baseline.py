@@ -1196,7 +1196,8 @@ class WithoutTheSkillTest(unittest.TestCase):
     def test_a_folder_with_a_space_is_still_seen(self):
         home, root = pathlib.Path("C:/Users/Jane Doe"), "D:/My Brain"
         rel = ".claude/commands/save.md"
-        with mock.patch.object(B.os.path, "isdir", lambda p: str(p).replace("\\", "/").startswith(("D:/My Brain", "C:/Users/Jane Doe"))):
+        there = lambda p: str(p).replace("\\", "/").lower().startswith(("d:/my brain", "c:/users"))
+        with mock.patch.object(B.os.path, "isdir", there), mock.patch.object(B.os.path, "exists", there):
             for text in (f"{root}/{rel}", f'cat "{root}/{rel}"', f'cat "{home.as_posix()}/{rel}"'):
                 self.assertEqual(len(B.skill_paths([text], "save", [rel], "D:/run", root, home)), 1, text)
 
