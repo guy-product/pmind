@@ -203,7 +203,8 @@ def evidence_rows(lines):
             label_indent = None
             depth, title = len(h.group(1)), h.group(2).lower()
             if "evidence" in title or "out of scope" in title:
-                section_depth = depth
+                if not section_depth or depth <= section_depth:  # a sub-heading keeps its parent's depth
+                    section_depth = depth
             elif section_depth and depth <= section_depth:
                 section_depth = 0
             continue
@@ -266,7 +267,7 @@ def digest_problems(lines, rel):
     notes = False
     for line in lines:
         targets = LINK_RE.findall(line)
-        if any("source/" in t for t in targets):
+        if any(re.search(r"(^|/)source/", t) and not re.match(r"^[a-z][a-z0-9+.-]*:", t, re.I) for t in targets):
             return []
         notes = notes or any(re.search(r"(^|/)notes/", t) for t in targets)
     if notes:
@@ -362,7 +363,11 @@ def spec_problems(path, rel, root):
             "on this exact text, or put back the text that passed (knowledge/product/specs/_SCHEMA.md)"]
 
 
-QUOTE_RE = re.compile(r'"([^"\n]+)"|\u201c([^\u201d\n]+)\u201d')
+HEB = "\u0590-\u05ff"
+# A " between two Hebrew letters is an abbreviation mark (gershayim), part of the word, never a quote mark.
+# An inch mark (27") still pairs as a quote mark.
+_QM = rf'(?:(?<![{HEB}])"|"(?![{HEB}]))'
+QUOTE_RE = re.compile(rf'{_QM}((?:[^"\n]|(?<=[{HEB}])"(?=[{HEB}]))+){_QM}|\u201c([^\u201d\n]+)\u201d')
 QUOTE_MIN = 20
 QUOTE_CUT_RE = re.compile(r"\.\.\.|\u2026|\[[^\]]*\]")
 QUOTE_FOLD = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-",
@@ -465,8 +470,8 @@ def order_lines(path, rel):
 LOCKED = ("core/evals/", "core/scripts/checks/", "core/scripts/tests/", ".claude/hooks/", "core/scripts/selftest",
           "core/scripts/baseline.py", "company/checks.json", "personal/checks.json", "core/mods/*/tests/",
           "checks.json")   # the last one: the merged file at the brain root that the mods read
-LOCKED_RE = re.compile("|".join(("" if "/" in x else r"(?<![\w.-])") + re.escape(x).replace("/", r"[/\\\\]+")
-                                .replace(r"\*", r"[^/\\\s]+") for x in LOCKED))
+LOCKED_RE = re.compile("|".join(r"(?<![\w.-])" + re.escape(x).replace("/", r"[/\\\\]+").replace(r"\*", r"[^/\\\s]+")
+                                + (r"(?![\w-]|\.\w)" if x.endswith((".json", ".py")) else "") for x in LOCKED))
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 BASH_WRITE_RE = re.compile(r"\bsed\s+(?:-\w*\s+)*-i|\bperl\s+(?:-\w*\s+)*-\w*i|\btee\b|\bmv\b|\bcp\b|\brm\b|\btruncate\b"
                            r"|\bdd\b|Set-Content|Add-Content|Out-File|Remove-Item|Move-Item|Copy-Item"
@@ -604,7 +609,7 @@ def lock_problem(payload):
     if tool in WRITE_TOOLS:
         hits = [locked_rel(p) for p in file_paths(payload) + [Path(str(ti.get("notebook_path") or ""))]]
         hit = next((h for h in hits if h), "")
-    elif tool == "Bash":
+    elif tool in ("Bash", "PowerShell"):
         cmd = str(ti.get("command") or "")
         m = LOCKED_RE.search(cmd)
         hit = m.group(0) if m and bash_writes_locked(cmd) else ""

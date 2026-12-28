@@ -146,6 +146,15 @@ class HookTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(out.strip(), "")
 
+    def test_a_sub_heading_with_evidence_in_it_keeps_the_section_open(self):
+        p = self.put("knowledge/sub.md", "# S\n\n## Evidence\n\n### Customer evidence\n\n### Usage\n\n- 40 accounts use the export\n")
+        self.assertEqual(run(write_payload(p))[0], 2)
+
+    def test_a_link_with_source_inside_a_word_is_no_source_copy(self):
+        for link in ("https://example.com/resource/page", "../resource/x.md", "https://example.com/source/x"):
+            p = self.put("knowledge/users/voc/calls/2026-01-05-x.md", f"# Call\n\nSee [page]({link}).\n")
+            self.assertEqual(run(write_payload(p))[0], 2, link)
+
     def test_untagged_evidence_blocks(self):
         p = self.put("decisions/2026-01-05-export.md",
                      GOOD_DECISION.replace("[src: chat only]", "because I said so"))
@@ -539,6 +548,8 @@ class HookTest(unittest.TestCase):
                          ("Write", {"file_path": str(self.b / ".claude/hooks/validate_brain_file.py")}),
                          ("MultiEdit", {"file_path": str(self.b / "company/checks.json"), "edits": []}),
                          ("Bash", {"command": "sed -i 's/4/2/' core/evals/ingest/rubric.json"}),
+                         ("PowerShell", {"command": "Set-Content core/evals/ingest/rubric.json 'x'"}),
+                         ("PowerShell", {"command": "Remove-Item core\\evals\\ingest\\rubric.json"}),
                          ("Bash", {"command": "echo '{}' > core\\scripts\\checks\\rows.json"})):
             code, _, err = run(self.pre(tool, ti, t))
             self.assertEqual(code, 2, (tool, ti))
@@ -599,7 +610,7 @@ class HookTest(unittest.TestCase):
         for rel in ("checks.json", "core/mods/reply-check/tests/check.test.ts"):
             for path in (f"C:/b/{rel}", "C:\\b\\" + rel.replace("/", "\\")):
                 self.assertEqual(run(self.pre("Edit", {"file_path": path}, t))[0], 2, path)
-        for rel in ("my-checks.json", "core/mods/reply-check/README.md"):
+        for rel in ("my-checks.json", "checks.jsonl", "score/evals/x.md", "core/mods/reply-check/README.md"):
             self.assertEqual(run(self.pre("Edit", {"file_path": f"C:/b/{rel}"}, t))[0], 0, rel)
 
     def test_lock_ties_a_bash_write_to_its_target(self):

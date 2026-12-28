@@ -2,6 +2,15 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
+## Unreleased
+
+- The public repo is now github.com/guy-product/pmind. Step, for a brain made before 2026-12-23: `git remote set-url upstream https://github.com/guy-product/pmind`, then `git remote set-url --push upstream no-push`
+- `Em dashes: none`, `never`, `no` or `0` in `personal/PERSONAL.md` § Writing taste reads as `zero`; it read as `allowed`. Any other word that is not one of a setting's choices is now named when the config is built
+- The lock on scoring files during a skill run also sees the PowerShell tool
+- Drafts saved with Windows line ends keep them, and their front matter is no longer rewritten by the de-slop fixes
+- `make_config.py --check` fails when a row in a checks.json is broken; it said the config was current
+- The quote check says NOT FOUND for a quote whose linked source file is gone; it left the quote out
+
 ## 0.1.1 (2026-12-28)
 
 - The de-slop check of a cut also keeps a one-word name inside a sentence ("approved by Dana", "signed Acme", "in the EU") and short times ("7 days"). Cut one on purpose with `--allow-drop`. Not read: a name that opens a sentence, bullet or table cell, and a name in capitals that is no region ("IBM")
@@ -174,7 +183,7 @@ First numbered release of pmind.
 - `mods/next-steps/` carries its own license notices: `LICENSE` (MIT, crediting Thariq Shihipar, the original author) and `LICENSE-APACHE` (the license of the repository it came from)
 - One publisher name: the marketplace and every mod name guyproductmanagement-lab, as LICENSE does
 - `docs/install.md` § What lands outside the brain folder: `~/.claude` is the home folder's, even with `CLAUDE_CONFIG_DIR` set
-- A set-up clone with no `upstream` remote (a second computer cloned from your private copy) gets one startup line naming `git remote add upstream https://github.com/guyproductmanagement-lab/pmind`; docs/install.md § Upgrade has it too
+- A set-up clone with no `upstream` remote (a second computer cloned from your private copy) gets one startup line naming `git remote add upstream https://github.com/guy-product/pmind`; docs/install.md § Upgrade has it too
 - Every mod has an icon, and every mod's plugin.json declares the MIT license
 - The leak scan reads every file that decodes as text, whatever its name: data-pull's `.tsv` output, `.jsonl` exports, `.vtt` transcripts, logs, files with no suffix, UTF-16 and legacy code page exports. Images, media and fonts are never read; an office file, PDF or archive, or a binary file of no known kind, is named in a warning to check by hand
 - README and `docs/install.md` § Prerequisites give the two `git config --global` lines: `/save` and an upgrade's merge make commits

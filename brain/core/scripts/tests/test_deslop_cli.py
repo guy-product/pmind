@@ -49,6 +49,15 @@ class DeslopCliTest(unittest.TestCase):
             run(flag, self.f, cwd=self.tmp)
             self.assertNotIn("in order to", self.f.read_text("utf-8"))
 
+    def test_write_keeps_crlf_line_ends_and_front_matter(self):
+        self.f.write_bytes(b"---\r\nterms: in order to utilize\r\n---\r\n\r\nWe utilize the export.\r\n")
+        run("--write", self.f, cwd=self.tmp)
+        self.assertEqual(self.f.read_bytes(), b"---\r\nterms: in order to utilize\r\n---\r\n\r\nWe use the export.\r\n")
+
+    def test_a_stock_phrase_in_a_code_fence_is_code(self):
+        self.f.write_text("Sample:\n\n```\nI hope this helps! The export runs on Friday.\n```\n", encoding="utf-8")
+        self.assertEqual(run("--check", self.f, cwd=self.tmp)[0], 0)
+
     def test_check_and_write_conflict(self):
         code, _out, _err = run("--check", "--write", self.f, cwd=self.tmp)
         self.assertEqual(code, 2)

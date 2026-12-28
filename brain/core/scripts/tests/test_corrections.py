@@ -657,6 +657,7 @@ Already recorded, not picks (1): a rule item already holds these messages.
 - bump core/skills/stress/lessons.md:3 helpful session 2026-12-12 because "good, ship it"
 - bump core/skills/stress/lessons.md:3 helpful session never-applied because kept
 - bump core/skills/stress/lessons.md:1 helpful session sess-a because kept
+- bump core/skills/stress/lessons.md:3 maybe session sess-a because kept
 """
 
     def counts(self, *extra):
@@ -682,6 +683,7 @@ Already recorded, not picks (1): a rule item already holds these messages.
         self.assertTrue(lines[3].endswith("count 1 helpful 0 harmful 1 last 2026-12-11"), lines[3])
         self.assertIn("never-applied: no applied line records it", out)
         self.assertIn("lessons.md:1", out.split("Skipped")[1])           # not a lesson line
+        self.assertIn("not in the Counts form", out.split("Skipped")[1])
         log = (self.brain / "core/skills/stress/runs.md").read_text(encoding="utf-8")
         self.assertIn(f"2026-12-17 | counted | {self.k(4)} harmful | session sess-a\n", log)
         self.assertEqual(log.count("| counted |"), 3)

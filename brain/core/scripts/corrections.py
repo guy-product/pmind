@@ -1284,6 +1284,8 @@ def apply_counts(brain: pathlib.Path, draft_path: pathlib.Path, today: str, dry:
     for ln in draft.splitlines():
         m = COUNT_LINE.match(ln)
         if not m:
+            if re.match(r"\s*[-*]\s+bump\s", ln, re.I):
+                skipped.append(f"{ln.strip()[2:].strip()[:90]}: not in the Counts form")
             continue
         ref, verdict, sid = m.group(1), m.group(2).lower(), m.group(3)
         try:

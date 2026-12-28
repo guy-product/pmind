@@ -451,6 +451,13 @@ class Receipts(unittest.TestCase):
         self.b.shipj(f)
         self.assertEqual(f.read_bytes(), b"\xef\xbb\xbf" + body.replace(b"utilize", b"use"))
 
+    def test_a_crlf_draft_keeps_its_line_ends_and_front_matter(self):
+        f = self.b.draft("post.md")
+        body = f.read_bytes().replace(b"\r\n", b"\n").replace(b"---\n", b"---\nterms: in order to utilize\n", 1) + b"\nWe utilize the export.\n"
+        f.write_bytes(body.replace(b"\n", b"\r\n"))
+        self.b.shipj(f)
+        self.assertEqual(f.read_bytes(), body.replace(b"We utilize", b"We use").replace(b"\n", b"\r\n"))
+
     def test_a_failed_check_removes_the_receipt_of_that_text_only(self):
         f, other = self.b.draft("post.md"), self.b.draft("post.md").with_name("other.md")
         other.write_text(f.read_text("utf-8") + "\nDocs link here.\n", encoding="utf-8")

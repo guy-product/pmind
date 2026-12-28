@@ -174,6 +174,16 @@ class StartTest(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("company.nmae", r.stderr)
 
+    def test_a_broken_answers_file_is_one_line(self):
+        f = self.tmp / "bad.json"
+        for text in ("", '{"company.name": "x",}', "[1]"):
+            f.write_text(text, encoding="utf-8")
+            r = subprocess.run([sys.executable, "-I", str(START), "--root", str(self.tmp), "--answers", str(f)],
+                               capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("is not valid JSON", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+
     def test_interactive_one_answer_then_write(self):
         n = len(json.loads(self.read("core/installer/questions.json"))["questions"])
         stdin = "Acme Notes\n" + "\n" * (n - 1) + MORE_NO + "w\n"
