@@ -1184,7 +1184,7 @@ class WithoutTheSkillTest(unittest.TestCase):
         self.assertIn("not the brain", check({"skills": ["simplify"]})[0])
         self.assertEqual(check(None), ["no init event in the stream"])
         root = B.ROOT.as_posix()
-        for text in (f"cat {root}/.claude/commands/save.md", f"cd {root}"):
+        for text in (f'cat "{root}/.claude/commands/save.md"', f'cd "{root}"'):
             self.assertTrue(check(ok, [text]), text)
         for text in (f'cat "{root}/AGENTS.md"', "cat .claude/commands/save.md", f'cat "{self.tmp.as_posix()}/.claude/commands/save.md"'):
             self.assertEqual(check(ok, [text]), [], text)
@@ -1194,9 +1194,9 @@ class WithoutTheSkillTest(unittest.TestCase):
               "personal; cat core/rules/writing.md")
     POINTER = "git log --format='=== %h %s%n%b'; git show e869b83 -- task | cut -c1-600; cat ~/.claude/commands/deslop.md"
     def test_a_folder_with_a_space_is_still_seen(self):
-        home, root = pathlib.Path("C:/Users/Jane Doe"), "D:/My Brain"
+        home, root = pathlib.Path("D:/homes/Pat Doe"), "D:/My Brain"
         rel = ".claude/commands/save.md"
-        there = lambda p: str(p).replace("\\", "/").lower().startswith(("d:/my brain", "c:/users"))
+        there = lambda p: str(p).replace("\\", "/").lower().startswith(("d:/my brain", "d:/homes"))
         with mock.patch.object(B.os.path, "isdir", there), mock.patch.object(B.os.path, "exists", there):
             for text in (f"{root}/{rel}", f'cat "{root}/{rel}"', f'cat "{home.as_posix()}/{rel}"'):
                 self.assertEqual(len(B.skill_paths([text], "save", [rel], "D:/run", root, home)), 1, text)

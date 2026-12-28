@@ -87,7 +87,7 @@ class PromptTest(unittest.TestCase):
 
     def test_paths_are_absolute_outside_the_brain(self):
         # The home settings run this hook in every project; brain-relative paths name nothing there.
-        root = D.ROOT.as_posix()
+        root = json.dumps(D.ROOT.as_posix())[1:-1]   # as the hook prints it, in JSON
         other = tempfile.mkdtemp()
         slack = {"tool_name": "mcp__slack__slack_post_message", "tool_input": {"text": PROSE},
                  "transcript_path": "nope", "session_id": "t"}
