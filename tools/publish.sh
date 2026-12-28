@@ -37,9 +37,18 @@ SEG='[^]\\/[:space:]"'"'"'`|*?:;,(){}[]+'
 DRIVE='([A-Za-z]:|/[A-Za-z])'
 roots_re() {
   local list one
-  list="$(grep -v -E '^[[:space:]]*(#|$)' "$root/tools/example-paths.txt" | tr -d '\r')"
+  list="$(grep -v -E '^[[:space:]]*(#|$)|/' "$root/tools/example-paths.txt" | tr -d '\r')"
   one="$(grep -x '[abi-z]' <<<"$list" | tr -d '\n' || true)"
   printf '%s' "^($DRIVE$SEP(<[^\\/]*|$(sed -E 's/[][\.^$*+?(){}|]/\\&/g' <<<"$list" | paste -sd'|' -))${one:+|/[$one]})($SEP|\$)"
+}
+exact_out() {   # stdin without the exact made-up paths of example-paths.txt (its lines with a /), each only as a whole
+  local p e=()
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    p="$(sed -E 's/[][\.^$*+?(){}|]/\\&/g' <<<"$p")"
+    e+=(-e "s%(^|[^A-Za-z0-9])$p([^A-Za-z0-9 ._-]|\$)%\1<x>\2%Ig")
+  done < <(grep -v -E '^[[:space:]]*(#|$)' "$root/tools/example-paths.txt" | tr -d '\r' | grep / || true)
+  if [ ${#e[@]} -gt 0 ]; then sed -E "${e[@]}" "${e[@]}"; else cat; fi   # twice: two paths may share the character between them
 }
 STANDIN="^$DRIVE?$SEP([Uu]sers|home)($SEP(you|me|user|username|name|runner|<[^>]*>|\.\.\.)($SEP|\$)|\$)"
 # Emails that may go out: a made-up domain, GitHub's noreply, git over ssh, the Claude commit trailer; a file name with an @ is none.
@@ -88,6 +97,7 @@ scan() {   # scan <text>: print the hits, return 1 on any
   # (?i:), a URL's host, a relative path (./d/x, ~/d/x, ${root}/d/x), or for the second grep the
   # drive of a D:/x path, which the first one has read.
   local -x LC_ALL=C   # bytes, so no letter or broken character hides a path
+  text="$(exact_out <<<"$text")"
   paths="$( { grep -a -o -E "(^|[^A-Za-z0-9\\]|[?.]\\\\)[A-Za-z]:$SEP$SEG($SEP$SEG)?" < <(sed -E 's%\(\?[a-z-]*:%(%g' <<<"$text") | sed -E 's/^[^A-Za-z]+//'
               sed -E "s%(^|[^A-Za-z0-9])[A-Za-z]:$SEP%\1:%g; s%[A-Za-z]+://([^/])%url\1%g" <<<"$text" |
                 grep -a -o -E "(^|[^A-Za-z0-9.~)}/])/+([A-Za-z]/|Users/|home/)$SEG($SEP$SEG)?" | sed -E 's%^[^/]*/+%/%'

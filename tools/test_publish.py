@@ -174,6 +174,14 @@ class PublishTest(unittest.TestCase):
 
     # What the scan reads
 
+    def test_an_exact_made_up_path_passes_only_as_a_whole(self):
+        ok = [f"home, root = Path({q}{x}{q})" for q in ("'", '"') for x in ("D:/My Brain", "d:/my brain", "D:/My Brain/x", "C:/Users/Jane Doe")]
+        self.assertEqual(self.scanned(ok), [ok, ok])
+
+    def test_a_path_that_only_starts_like_an_exact_one_is_a_hit(self):
+        lines = [p(x, "/") for x in ("D:^My Drive/x.md", "D:^My Brains/x", "D:^My/x.md", "C:^Users/Janet/x", "D:^homestead/x", "D:^run.d/x")]
+        self.assertEqual(self.scanned(lines), [[], []])
+
     def test_terms_file_with_a_bom_or_crlf(self):
         self.commit("brain/docs/t.md", f"x {TERM} y\n")
         for raw in (b"\xef\xbb\xbf" + TERM.encode() + b"\r\nother\r\n", TERM.encode() + b"\r\n"):

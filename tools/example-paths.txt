@@ -3,6 +3,7 @@
 # folder of the publisher's never goes here. A one-letter root also passes with no drive (/x/a.md),
 # except c to h: /d/a.md is always read as drive D. Users and home are handled in publish.sh: the
 # folder under them must be a stand-in name (you, me, user, username, name, runner, <...>).
+# A line with a / is one exact made-up path, let through only as a whole: D:/My Brain passes, D:/My Drive does not.
 x
 y
 a
@@ -44,3 +45,9 @@ repo
 Git
 i
 o
+D:/My Brain
+C:/Users/Jane Doe
+D:/homes/Pat Doe
+D:/homes
+D:/run
+C:/other/one.md
