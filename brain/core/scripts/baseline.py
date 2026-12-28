@@ -621,7 +621,7 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
     if setup.get("git"):
         git(work, "init", "-q", "-b", "main")
         git(work, "add", "-A")
-        git(work, "-c", "user.name=baseline", "-c", "user.email=baseline@example.com",
+        git(work, "-c", "user.name=baseline", "-c", "user.email=baseline@example.com", "-c", "commit.gpgsign=false",
             "commit", "-q", "--no-verify", "--allow-empty", "-m", "base")
         for c in setup.get("commits") or []:
             for dest, src in (c.get("files") or {}).items():
@@ -630,7 +630,7 @@ def setup_work(spec, task, arm, work, agents_ref=None, name=None, brain_ref=None
                 shutil.copy2(fixture(fx, src), work / dest)
             env = dict(os.environ, GIT_AUTHOR_DATE=c["date"], GIT_COMMITTER_DATE=c["date"]) if c.get("date") else None
             subprocess.run(["git", "-C", str(work), "add", "-A"], check=True, capture_output=True)
-            subprocess.run(["git", "-C", str(work), "-c", "user.name=owner", "-c", "user.email=owner@example.com",
+            subprocess.run(["git", "-C", str(work), "-c", "user.name=owner", "-c", "user.email=owner@example.com", "-c", "commit.gpgsign=false",
                             "commit", "-q", "--no-verify", "--allow-empty", "-m", c["message"]],
                            check=True, capture_output=True, env=env)
         if setup.get("remote"):
@@ -928,6 +928,20 @@ def skill_used(stream, skill):
     return sorted(out)
 
 
+def hold_spaces(text):
+    """The text with \\0 for each space inside a double-quoted string, and in a line that is one path on this machine
+    (a Read or Grep path), so ABS_PATH keeps a path with a space whole."""
+    lines = []
+    for line in text.split("\n"):
+        s = line.strip()
+        if " " in s and (os.path.exists(s) or os.path.isdir(os.path.dirname(s))):
+            line = line.replace(" ", "\0")
+        else:
+            line = re.sub(r'"[^"\n]*"', lambda m: m.group(0).replace(" ", "\0"), line)
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def outside_paths(inputs, work, home=None):
     """Real paths outside the run's work folder that its tool calls name, for a "leave_out" set. Passed over: a path
     whose first folder is not on this machine (a pattern such as /x/d), temp folders, and system and program folders."""
@@ -939,8 +953,8 @@ def outside_paths(inputs, work, home=None):
           "c:/windows", "c:/program files", "c:/program files (x86)", "c:/programdata", data]
     out = []
     for text in inputs:
-        for root, rest in ABS_PATH.findall(QUOTED_VAR.sub(r"\1", MATCH_OP.sub(" ", text))):
-            path = (home.as_posix() if root.startswith(("~", "$")) else root) + rest.replace("\\", "/")
+        for root, rest in ABS_PATH.findall(hold_spaces(QUOTED_VAR.sub(r"\1", MATCH_OP.sub(" ", text)))):
+            path = (home.as_posix() if root.startswith(("~", "$")) else root) + rest.replace("\\", "/").replace("\0", " ")
             drive = re.match(r"/([A-Za-z])/(.+)", path)
             if os.name == "nt" and drive:
                 path = f"{drive[1]}:/{drive[2]}"

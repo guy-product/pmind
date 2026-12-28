@@ -7,7 +7,7 @@ import json, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from _fixture import ENGINE, copy_templates  # noqa: E402
+from _fixture import ENGINE, copy_templates, template  # noqa: E402
 
 MORE_NO = "\n"  # the "More setup ... Answer them now? [y/N]" prompt after the core questions
 
@@ -629,7 +629,7 @@ class MoreSetupTest(unittest.TestCase):
         self.assertIn("- Feature names come from: The help center", self.read("company/COMPANY.md"))
 
     def test_deck_questions_fill_deck_md(self):
-        deck = (ENGINE / "company/deck.md").read_text("utf-8")
+        deck = template("company/deck.md").read_text("utf-8")
         self.assertNotIn("does not ask about decks", deck)
         data = json.loads(self.read("core/installer/questions.json"))
         files = {t.get("file") for q in data["installer_questions"] for t in q["targets"]}

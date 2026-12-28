@@ -5,6 +5,8 @@ The file is never rewritten without --write; --help prints usage; the AGENTS.md 
 import json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from _fixture import rmtree  # noqa: E402  also clears the user's git settings
 sys.path.insert(0, str(HERE.parent))
 import deslop as D  # noqa: E402
 
@@ -28,7 +30,7 @@ class DeslopCliTest(unittest.TestCase):
         self.f.write_text(AUDIT_LINE, encoding="utf-8")
 
     def tearDown(self):
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        rmtree(self.tmp, ignore_errors=True)
 
     def test_help_exits_0_with_usage(self):
         for flag in ("--help", "-h"):

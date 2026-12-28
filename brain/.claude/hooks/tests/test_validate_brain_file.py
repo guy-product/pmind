@@ -93,7 +93,7 @@ def in_engine():
 
 def run(payload, script=HOOK):
     cmd = ["bash", str(script)] if script.suffix == ".sh" else [sys.executable, "-I", str(script)]
-    r = subprocess.run(cmd, input=json.dumps(payload), capture_output=True, text=True,
+    r = subprocess.run(cmd, input=json.dumps(payload, ensure_ascii=False), capture_output=True, text=True,
                        encoding="utf-8")
     return r.returncode, r.stdout, r.stderr
 

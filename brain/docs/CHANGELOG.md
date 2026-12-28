@@ -8,6 +8,8 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 - `Em dashes: none`, `never`, `no` or `0` in `personal/PERSONAL.md` § Writing taste reads as `zero`; it read as `allowed`. A value that is not one of a setting's choices is now named, with the setting, when `/start` or `make_config.py` builds the config
 - The lock on scoring files during a skill run also sees the PowerShell tool
 - Drafts saved with Windows line ends keep them, and their front matter is no longer rewritten by the de-slop fixes
+- The self-test passes on a computer with commit signing, git hooks, startup turned off, or a space or accent in the folder path, and no longer leaves folders in the temp folder
+- A skill test "without the skill" also blocks the skill's files when the folder path has a space
 - `make_config.py --check` fails when a row in a checks.json is broken; it said the config was current
 - The quote check says NOT FOUND for a quote whose linked source file is gone; it left the quote out
 

@@ -16,7 +16,7 @@ FIX = HERE / "fixtures" / "ship"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(SHIP.parent))
 import ship as S  # noqa: E402
-from _fixture import template  # noqa: E402  the shipped checks.json, never a brain's own
+from _fixture import rmtree, template  # noqa: E402  the shipped checks.json, never a brain's own
 KEEP = os.environ.get("PM_BRAIN_TEST_TMP")
 R = "core/rules/writing.md § Writing"
 
@@ -96,7 +96,7 @@ class Brain:
 
     def done(self):
         if not KEEP:
-            shutil.rmtree(self.root, ignore_errors=True)
+            rmtree(self.root, ignore_errors=True)
 
 
 def ids(out, step=None):

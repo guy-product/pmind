@@ -11,6 +11,9 @@ import subprocess
 import sys
 import unittest
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from _fixture import template  # noqa: E402
+
 ENGINE = pathlib.Path(__file__).resolve().parents[3]
 JOBS = ENGINE / "core" / "scripts" / "jobs"
 PROMPTS = JOBS / "prompts"
@@ -86,7 +89,7 @@ class JobPromptTest(unittest.TestCase):
         self.assertIn("already run today", body)
         self.assertIn("skip step 2 of § Chat sweep", body)  # its git log: Bash is denied here
         self.assertTrue((ENGINE / ".claude/commands/brief.md").is_file())
-        self.assertIn("| Daily brief |", (ENGINE / "knowledge/org/recurring-reads.md").read_text(encoding="utf-8"))
+        self.assertIn("| Daily brief |", template("knowledge/org/recurring-reads.md").read_text(encoding="utf-8"))
 
     def test_prune_job_runs_only_scores_and_writes_nothing_itself(self):
         fm, body = front_matter(PROMPTS / "prune.md")
@@ -100,7 +103,7 @@ class JobPromptTest(unittest.TestCase):
         self.assertIn("drafts/@TODAY@-prune.md", body)
         self.assertIn("knowledge/org/scores.md", body)
         self.assertIn("already run today", body)
-        self.assertIn("| Brain prune | monthly |", (ENGINE / "knowledge/org/recurring-reads.md").read_text(encoding="utf-8"))
+        self.assertIn("| Brain prune | monthly |", template("knowledge/org/recurring-reads.md").read_text(encoding="utf-8"))
 
     def test_corrections_job_checks_recorded_and_task_only(self):
         fm, body = front_matter(PROMPTS / "corrections.md")
