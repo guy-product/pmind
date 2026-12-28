@@ -51,6 +51,24 @@ class RunnerExitCodeTest(unittest.TestCase):
             self.assertEqual(R.main(["--run", "--mode", "floor", "--case", "prd-open-or", "--results", str(temp(self))]), 1)
 
 
+class RunnerSummaryTest(unittest.TestCase):
+    def test_the_gap_line_reads_only_the_cases_all_three_modes_graded(self):
+        R = load("run_evals.py")
+        def t(cases):
+            return (len(cases), sum(cases.values()), 0, [], [], 0, 0.0, cases)
+        totals = {"floor": t({"a": True, "b": False, "c": False}), "brain": t({"a": True, "b": False, "c": True}),
+                  "oracle": t({"a": True, "b": True})}
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            R.summary(totals)
+        self.assertIn("closes 0% of the floor-to-oracle gap (2 cases", buf.getvalue())
+
+    def test_a_flag_with_no_value_is_a_usage_error(self):
+        R = load("run_evals.py")
+        with contextlib.redirect_stdout(io.StringIO()):
+            for args in (["--mode"], ["--case", "--run"], ["--results", "x", "--grade-file", "a", "b"]):
+                self.assertEqual(R.main(args), 2, args)
+
+
 class RunnerModelTest(unittest.TestCase):
     """A saved output names its model, and only outputs of one model are compared as fixed or broken."""
 
@@ -212,6 +230,20 @@ class SetupEvalTest(unittest.TestCase):
         for f in ("summary-P-Q.json", f"{task['id']}-P-Q-1.json"):
             r = json.loads((out / "judge" / f).read_text("utf-8"))
             self.assertEqual((r["run_model"], r["judge_model"]), (S.MODEL, S.MODEL))
+
+    def test_a_judge_run_with_no_outputs_says_zero_pairs(self):
+        S = load("setup/setup_eval.py")
+        args = types.SimpleNamespace(version=None, out=str(temp(self) / "none"), seed=1, samples=1, task=None, arms="P,Q")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            S.cmd_judge(args)
+        self.assertNotIn("Traceback", buf.getvalue())
+
+    def test_every_question_the_setup_asks_gets_its_scripted_answer(self):
+        S = load("setup/setup_eval.py")
+        qs = S.questions(HERE.parents[2])
+        for q in qs:
+            task = {"answers": {q["id"]: "my answer"}}
+            self.assertIn("my answer", S.scripted_answer(task, "Next: " + q["ask"], [q], {})[0] or "", q["id"])
 
     def test_every_measured_fact_the_rubric_cites_is_measured(self):
         S = load("setup/setup_eval.py")
