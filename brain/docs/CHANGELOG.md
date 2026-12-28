@@ -2,7 +2,7 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
-## Unreleased
+## 0.1.2 (2026-12-28)
 
 - The public repo is now github.com/guy-product/pmind. Step, for a brain made before 2026-12-23: `git remote set-url upstream https://github.com/guy-product/pmind`, then `git remote set-url --push upstream no-push`
 - `Em dashes: none`, `never`, `no` or `0` in `personal/PERSONAL.md` § Writing taste reads as `zero`; it read as `allowed`. A value that is not one of a setting's choices is now named, with the setting, when `/start` or `make_config.py` builds the config and at session start
