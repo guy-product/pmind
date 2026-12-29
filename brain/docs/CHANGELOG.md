@@ -2,6 +2,10 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
+## Unreleased
+
+- `corrections.py edits` also reads a commit marked `Assistant: yes`, in its message or its git note, as the assistant's. Step, only if you turned Claude Code's commit attribution off: have a `prepare-commit-msg` git hook add that line when `CLAUDECODE` is 1, or the assistant's commits count as your edits
+
 ## 0.1.2 (2026-12-28)
 
 - The public repo is now github.com/guy-product/pmind. Step, for a brain made before 2026-12-23: `git remote set-url upstream https://github.com/guy-product/pmind`, then `git remote set-url --push upstream no-push`
