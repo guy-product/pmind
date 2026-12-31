@@ -31,7 +31,7 @@ git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'ali
 
 In Claude Cowork or the Claude desktop app, use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
 
-In any other app that works in a folder on your computer (Codex, Cursor, Gemini CLI and others), paste this prompt:
+In any other app that works in a local folder (such as Codex, Cursor or Gemini CLI), paste this prompt:
 
 ```text
 Install pmind from https://github.com/guy-product/pmind: read its brain/docs/install.md and follow the part for an agent asked to install it.

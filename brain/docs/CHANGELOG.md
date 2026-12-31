@@ -8,6 +8,7 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 - Those agents find every skill and command in `.agents/skills/`. In Codex, type `$start`, and trust the startup hook in `/hooks`. Step, only if you added a skill or command of your own: run `py -3 core/scripts/skill_stubs.py` (`python3` on Mac and Linux)
 - The mods, the source check on saves and the automatic de-slop are still built for Claude Code only ([install.md](install.md) § Other agent tools)
 - `corrections.py edits` also reads a commit marked `Assistant: yes`, in its message or its git note, as the assistant's. Step, only if you turned Claude Code's commit attribution off: have a `prepare-commit-msg` git hook add that line when `CLAUDECODE` is 1, or the assistant's commits count as your edits
+- The plugin's `/pmind:deploy` says where the plugin folder is when an app shows its path as a variable name (Codex, Cursor, VS Code), and the `fix` agent's description is valid YAML. Neither has been run in Codex or Cursor yet
 
 ## 0.1.2 (2026-12-28)
 
