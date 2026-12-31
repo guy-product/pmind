@@ -40,6 +40,8 @@ Two sources disagree: the one higher on this list carries more weight. This is t
 | Hypotheses per feature | `knowledge/users/hypotheses/<slug>.md` |
 | Opportunity tree | `knowledge/users/opportunities.md` |
 | Test accounts to exclude from metrics | `company/data.md` § Test accounts to exclude |
+| What the product can do today, read from the code | `knowledge/product/product-map.md` |
+| What changed in the code, by day and week | `knowledge/product/changes/` |
 | Release notes | `knowledge/product/release-notes/` |
 | Recurring reads and their last run | `knowledge/org/recurring-reads.md` |
 | Promises to customers or partners, until shipped, slipped or dropped | `knowledge/gtm/promises.md` |

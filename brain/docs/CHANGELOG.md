@@ -4,6 +4,7 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 
 ## Unreleased
 
+- New skill, `product-map`: it reads your product's code and keeps a plain-words map of what the product can do, answers "can it do X" with a link to the code line, and says what changed each day and week. Set the Code repo row in `company/COMPANY.md` to a local clone. For a daily run, add `daily product changes` to `Recurring reads at session start:` in `personal/PERSONAL.md`, and add this row to the table in `knowledge/org/recurring-reads.md`: `| Product changes | daily | knowledge/product/changes/, knowledge/product/product-map.md | <YYYY-MM-DD> |`
 - A session starts lighter: it reads `.pm-brain/settings.md`, a short copy of what is set in COMPANY.md and PERSONAL.md, without the option notes and blank rows. A brain not set up yet reads neither file. Keep changing settings in the two files; the short copy is rebuilt at each session start
 - `/start` begins at once, without reading the long guide first, and ends by filing one real call or doc of yours, or by showing the demo brain when you have none at hand
 - `/start` on Windows no longer fails its first dry run on a `/tmp` path
