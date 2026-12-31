@@ -1,15 +1,15 @@
 # Install, upgrade, uninstall
 
-Your brain is a clone of this repo. You clone it once, answer the setup questions, and work in the clone from then on. New versions come in with `git pull`. Your files are stored only in your clone and pushed nowhere until you add a private repo of your own; what Claude reads in a session goes to the model, as with any Claude Code use. What is sent where, for a security review: [Data and privacy](privacy.md).
+Your brain is a clone of this repo. You clone it once, answer the setup questions, and work in the clone from then on. New versions come in with `git pull`. Your files are stored only in your clone and pushed nowhere until you add a private repo of your own; what Claude reads in a session goes to the model, as with any use of your coding agent. What is sent where, for a security review: [Data and privacy](privacy.md).
 
 ## Prerequisites
 
 | Tool | Why | Check |
 | --- | --- | --- |
-| Claude Code, with an account | Runs the brain, in a terminal | `claude --version` |
+| Claude Code, with an account | Runs the brain, in a terminal. Codex and other agents run most of it: § Other agent tools | `claude --version` |
 | git, with your name and email set | The brain is a repo; startup and `/save` sync it, and `/save` and an upgrade's merge make commits | `git --version`, `git config user.email`; to set them once: `git config --global user.name "Your Name"` and `git config --global user.email you@example.com` |
 | Python 3.9 or later, optional | The startup checks (pull, new-version line, reads due), the source check on saves, and the start, connect, selftest and de-slop scripts; standard library only. Without it the brain still loads and works, and `/start` writes your answers itself | `python3 --version`, Windows: `py -3 --version` |
-| Git Bash, Windows only | `bash core/scripts/selftest.sh` and the `.sh` helpers | `bash --version` |
+| Git Bash, Windows only (Git for Windows brings it) | The install, `bash core/scripts/selftest.sh` and the `.sh` helpers | `bash --version` |
 | Node 20 or later | Only for the mods (Claude Code plugins with hooks) | `node --version` |
 
 On Windows, use `py -3` wherever this page says `python3`: `python3` there is often a store stub that runs nothing.
@@ -28,12 +28,10 @@ Claude, when asked to install pmind from this page: check the table above first.
 1. Clone the repo into the folder that will be your brain, and deploy it:
 
    ```bash
-   git clone https://github.com/guy-product/pmind my-brain
-   cd my-brain
-   bash brain/core/scripts/deploy.sh
+   git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
    ```
 
-   On Windows in PowerShell, `bash` is not on the path: run the last line as `& "$env:ProgramFiles\Git\bin\bash.exe" brain/core/scripts/deploy.sh`, or run all three in Git Bash.
+   One line for PowerShell, Mac, Linux and Git Bash: git runs `deploy.sh` with its own bash, so `bash` need not be on the path. For another folder name, change `my-brain` in both places. It ends by printing the line that starts setup in each coding agent it finds. Stopped because git has no name or email: set them, then run the same line again; the clone step says the folder exists and the deploy goes on. The same by hand, in bash: `git clone https://github.com/guy-product/pmind my-brain`, `cd my-brain`, `bash brain/core/scripts/deploy.sh`.
 
    The repo keeps the brain in `brain/`. `deploy.sh` moves it to the root of your clone in one commit, and renames `origin` to `upstream` with no upstream branch set. Your brain will hold company data, and the public repo must never be a place it can push to. `upstream` is only where new versions come from (§ Upgrade). A bare `git pull` or `git push` does nothing until you add a private remote (step 5).
 
@@ -248,4 +246,18 @@ Some mods keep their own files under `~/.claude`, such as `~/.claude/permission-
 
 ## Other agent tools
 
-The operating manual is `AGENTS.md`, which Codex, Cursor and GitHub Copilot read; Gemini CLI reads it through `.gemini/settings.json`. Cursor and GitHub Copilot also find the skills in `.claude/skills/`. The startup load, the provenance hook and the mods run only in Claude Code.
+The install is the same, and nothing is set up per agent: each reads files the brain already holds. From each agent's own docs, checked 2026-12-31; none of it has been run in these agents yet.
+
+| Agent | Manual (`AGENTS.md`) | Skills and commands | Startup load | Start setup |
+| --- | --- | --- | --- | --- |
+| Codex | [read by itself](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | [`.agents/skills/`](https://learn.chatgpt.com/docs/build-skills): type `$start`, `$ingest`, or `/skills` | [Hook](https://learn.chatgpt.com/docs/hooks) in `.codex/hooks.json`, once you trust it in `/hooks` | `codex '$start'` |
+| Copilot CLI | [read by itself](https://docs.github.com/en/copilot/reference/custom-instructions-support) | [`.agents/skills/`](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills): type `/start` | The agent runs it, as `AGENTS.md` says | [`copilot -i "/start"`](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) |
+| Copilot in VS Code | [read by itself](https://code.visualstudio.com/docs/agent-customization/custom-instructions) | [`.agents/skills/`](https://code.visualstudio.com/docs/agent-customization/agent-skills): type `/start` | The agent runs it | Open the folder, type `/start` |
+| Cursor (its docs now open as Grok Build) | [read by itself](https://cursor.com/docs/rules) | [`.agents/skills/`](https://cursor.com/docs/skills): type `/start` | The agent runs it | Open the folder, type `/start` |
+| Gemini CLI | [through `.gemini/settings.json`](https://geminicli.com/docs/cli/gemini-md/) | [`.agents/skills/`](https://geminicli.com/docs/cli/skills/): ask for it by name | The agent runs it | [`gemini -i "run the start skill"`](https://geminicli.com/docs/cli/cli-reference/) |
+| OpenCode | [read by itself](https://opencode.ai/docs/rules/) | [`.agents/skills/`](https://opencode.ai/docs/skills/): type `@start` | The agent runs it | Run `opencode` in the folder, type `@start` |
+
+- `.agents/skills/` holds one short stub per skill and per command. Each points at the file Claude Code uses, so there is no second copy. `core/scripts/skill_stubs.py` writes them, and the self-test fails when one is out of date
+- Codex asks whether to trust the folder, and [runs a hook only after you trust it](https://learn.chatgpt.com/docs/hooks) in `/hooks`; an upgrade that changes the hook asks again. Until then `AGENTS.md` has Codex run the load itself
+- Codex keeps [`.git` read-only and the network off](https://learn.chatgpt.com/docs/agent-approvals-security) by default, so a commit, a pull or the new-version check asks you first
+- Made for Claude Code only: the mods (§ Mods), the gates they enforce (§ Gates), the source check on saves, the automatic de-slop, the helper agents in `.claude/agents/`, the scheduled jobs and rules that load by file path. Elsewhere the same rules are text the agent is told to follow, and nothing stops it when it does not. The docs of Copilot CLI and Cursor say they also run hooks from `.claude/settings.json`; pmind does not rely on that
