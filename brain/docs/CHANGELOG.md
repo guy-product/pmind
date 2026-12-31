@@ -4,9 +4,9 @@ Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream m
 
 ## Unreleased
 
-- pmind installs for Codex and other coding agents. One command, the same in PowerShell, Mac and Linux, clones it, runs `deploy.sh` and prints the line that starts setup in each agent it finds: `git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy`. The Claude Code install works as before
-- Codex, Cursor, Copilot, Gemini CLI and OpenCode find every skill and command in `.agents/skills/`, as stubs that point at the files Claude Code uses. In Codex type `$start`. Step, only if you added a skill or command of your own: run `py -3 core/scripts/skill_stubs.py` (`python3` on Mac and Linux)
-- Codex runs the startup load as a hook (`.codex/hooks.json`), once you trust it in `/hooks`; in the other agents `AGENTS.md` has the agent run it. The mods, the source check on saves and the automatic de-slop are still made for Claude Code only ([install.md](install.md) § Other agent tools). Set up from the agents' own docs, not yet run in them
+- pmind installs for Codex, Cursor, Copilot, Gemini CLI and OpenCode too, with one command for PowerShell, Mac and Linux ([install.md](install.md) § Installing). It has not been run in those agents yet
+- Those agents find every skill and command in `.agents/skills/`. In Codex, type `$start`, and trust the startup hook in `/hooks`. Step, only if you added a skill or command of your own: run `py -3 core/scripts/skill_stubs.py` (`python3` on Mac and Linux)
+- The mods, the source check on saves and the automatic de-slop are still built for Claude Code only ([install.md](install.md) § Other agent tools)
 - `corrections.py edits` also reads a commit marked `Assistant: yes`, in its message or its git note, as the assistant's. Step, only if you turned Claude Code's commit attribution off: have a `prepare-commit-msg` git hook add that line when `CLAUDECODE` is 1, or the assistant's commits count as your edits
 
 ## 0.1.2 (2026-12-28)
