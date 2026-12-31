@@ -10,11 +10,11 @@ What it does for you:
 - **Doesn't make things up.** Every claim links to its source; with no source it says "not in the sources" instead of guessing
 - **Learns from you.** Gets better with each correction you make
 
-## See how data moves through it
+## See what it finds across your sources
 
-[![pmind data flow map: inputs, intake, stores, transforms, checks and outputs, with one path lit](https://guy-product.github.io/pmind/flow-v11.png)](https://guy-product.github.io/pmind/)
+[![pmind in three columns: your sources, its memory and the findings, with the Decisions box and its paths lit](https://guy-product.github.io/pmind/sources-dark.png)](https://guy-product.github.io/pmind/sources/)
 
-[Open the interactive map](https://guy-product.github.io/pmind/). Click any box to light its path, from the inputs that feed it to the outputs it reaches.
+[Open the interactive page](https://guy-product.github.io/pmind/sources/). Hover over any box to see which sources and findings it connects. The findings are made-up examples.
 
 ## Try it
 
@@ -36,6 +36,12 @@ In any other app that works in a local folder (such as Codex, Cursor or Gemini C
 ```text
 Install pmind from https://github.com/guy-product/pmind: read its brain/docs/install.md and follow the part for an agent asked to install it.
 ```
+
+## See how data moves through it
+
+[![pmind data flow map: inputs, intake, stores, transforms, checks and outputs, with one path lit](https://guy-product.github.io/pmind/flow-v12.png)](https://guy-product.github.io/pmind/)
+
+[Open the interactive map](https://guy-product.github.io/pmind/). Click any box to light its path, from the inputs that feed it to the outputs it reaches.
 
 ## More
 
