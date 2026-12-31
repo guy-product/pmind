@@ -29,7 +29,13 @@ In Codex or [another coding agent](brain/docs/install.md#other-agent-tools), thi
 git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
 ```
 
-If you're using a desktop or web app (Claude Cowork, Codex, Gemini and others), use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
+In Claude Cowork or the Claude desktop app, use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
+
+In any other app that works in a folder on your computer (Codex, Cursor, Gemini CLI and others), paste this prompt:
+
+```text
+Install pmind from https://github.com/guy-product/pmind: read its brain/docs/install.md and follow the part for an agent asked to install it.
+```
 
 ## More
 
