@@ -2,7 +2,7 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
-## Unreleased
+## 0.1.4 (2026-12-31)
 
 - New skill, `product-map`: it reads your product's code, keeps a plain-words map of what the product can do, answers "can it do X" with a link to the code line, and says what changed each day and week
   - Step, to use it: set the Code repo row in `company/COMPANY.md` to a local clone, and let Claude Code read that folder with `/add-dir <path>`, or `permissions.additionalDirectories` in `.claude/settings.local.json`
