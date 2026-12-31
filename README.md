@@ -29,7 +29,7 @@ In Codex or [another coding agent](brain/docs/install.md#other-agent-tools), thi
 git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
 ```
 
-In Claude Cowork or the Claude desktop app, use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
+If you're using a desktop or web app (Claude Cowork, Codex, Gemini and others), use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
 
 ## More
 
