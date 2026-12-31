@@ -2,6 +2,12 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
+## Unreleased
+
+- A session starts lighter: it reads `.pm-brain/settings.md`, a short copy of what is set in COMPANY.md and PERSONAL.md, without the option notes and blank rows. A brain not set up yet reads neither file. Keep changing settings in the two files; the short copy is rebuilt at each session start
+- `/start` begins at once, without reading the long guide first, and ends by filing one real call or doc of yours, or by showing the demo brain when you have none at hand
+- `/start` on Windows no longer fails its first dry run on a `/tmp` path
+
 ## 0.1.3 (2026-12-31)
 
 - pmind installs for Codex, Cursor, Copilot, Gemini CLI and OpenCode too, with one command for PowerShell, Mac and Linux ([install.md](install.md) § Installing)

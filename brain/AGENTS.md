@@ -4,7 +4,7 @@ This repo is a product manager's working memory, and you run it. Read the right 
 
 Every rule has one line here; longer text sits in `core/rules/` and `.claude/rules/`. Config files fill in the specifics; read the first two at the start of every session. When COMPANY.md § Company says `Name: none`, read only PERSONAL.md ([`core/rules/no-company.md`](./core/rules/no-company.md)):
 
-- [`company/COMPANY.md`](./company/COMPANY.md) and [`personal/PERSONAL.md`](./personal/PERSONAL.md) first; every config file and what it holds: [`core/rules/config-files.md`](./core/rules/config-files.md)
+- [`company/COMPANY.md`](./company/COMPANY.md) and [`personal/PERSONAL.md`](./personal/PERSONAL.md) first, or `.pm-brain/settings.md` in their place when the startup load names it; every config file and what it holds: [`core/rules/config-files.md`](./core/rules/config-files.md)
 
 "The owner" below means the PM named in PERSONAL.md. Where this file and a config file disagree, the config file wins for its own fields.
 

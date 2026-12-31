@@ -290,7 +290,7 @@ Act and tell.
 | --- | --- | --- |
 | size-budget | Rule | `core/scripts/README.md § Size budget` |
 | size-budget | File .claude/commands/deslop.md | `5000` |
-| size-budget | Always loaded | `13500` |
+| size-budget | Always loaded | `6000` |
 | size-budget | File .claude/commands/load.md | `2600` |
 | size-budget | File core/skills/data-pull/SKILL.md | `3800` |
 | size-budget | File core/skills/release-notes/SKILL.md | `3300` |
