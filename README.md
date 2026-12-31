@@ -18,19 +18,13 @@ What it does for you:
 
 ## Try it
 
-One command for any coding agent, in PowerShell, Mac or Linux. It needs git with your name and email set:
+One command for any coding agent, in PowerShell, Mac or Linux. It needs git with your name and email set ([how](brain/docs/install.md#prerequisites)):
 
 ```bash
 git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
 ```
 
 It prints the line that starts setup in your agent. After `cd my-brain`, that is `claude "/start"` in Claude Code and `codex '$start'` in Codex. [What works in each agent](brain/docs/install.md#other-agent-tools): the mods, the source check on saves and the automatic de-slop are built for Claude Code, so do not count on them elsewhere.
-
-Claude Code can also do the install, and asks to add what is missing:
-
-```bash
-claude "install pmind from https://github.com/guy-product/pmind using its brain/docs/install.md"
-```
 
 In Claude Cowork or the Claude desktop app, use [pmind-plugin](https://github.com/guy-product/pmind-plugin).
 

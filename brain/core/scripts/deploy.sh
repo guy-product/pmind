@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Deploy a brain from a fresh clone of pmind: the brain/ folder becomes the repo root, and the
 # public repo becomes the "upstream" remote, so your brain can never push to it.
-#   git clone https://github.com/guy-product/pmind my-brain
-#   cd my-brain && bash brain/core/scripts/deploy.sh
-# The same in one line, in PowerShell too (git runs its own bash): docs/install.md § Installing.
+#   git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
+# One line for bash, zsh and PowerShell: git runs the alias with its own bash.
 # Upgrades: docs/install.md § Upgrade.
 # Needs git with your name and email set. With Python it also writes .pm-brain/install.json, the
 # record upgrade.py reads to tell your edits from engine changes.

@@ -23,7 +23,7 @@ git config --global user.email "you@example.com"
 
 ## Installing
 
-Claude, when asked to install pmind from this page: check the table above first. Ask the owner once to install what is missing, and name it: git (Windows `winget install -e --id Git.Git`, Mac `brew install git`) and Python (Windows `winget install -e --id Python.Python.3.13`, Mac `brew install python`); on Linux use the system's package manager. No git name or email: ask for both and set them. Then do step 1 only, into `my-brain` in the current folder, and tell the owner to leave this session and run `cd my-brain; claude "/start"`.
+An agent asked to install pmind from this page: check the table above first. Ask the owner once to install what is missing, and name it: git (Windows `winget install -e --id Git.Git`, Mac `brew install git`) and Python (Windows `winget install -e --id Python.Python.3.13`, Mac `brew install python`); on Linux use the system's package manager. No git name or email: ask for both and set them. Then do step 1 only, into `my-brain` in the current folder, and tell the owner to leave this session and run the start line it prints.
 
 1. Clone the repo into the folder that will be your brain, and deploy it:
 
@@ -31,7 +31,7 @@ Claude, when asked to install pmind from this page: check the table above first.
    git clone https://github.com/guy-product/pmind my-brain; git -C my-brain -c 'alias.deploy=!bash brain/core/scripts/deploy.sh' deploy
    ```
 
-   One line for PowerShell, Mac, Linux and Git Bash: git runs `deploy.sh` with its own bash, so `bash` need not be on the path. For another folder name, change `my-brain` in both places. It ends by printing the line that starts setup in each coding agent it finds. Stopped because git has no name or email: set them, then run the same line again; the clone step says the folder exists and the deploy goes on. The same by hand, in bash: `git clone https://github.com/guy-product/pmind my-brain`, `cd my-brain`, `bash brain/core/scripts/deploy.sh`.
+   One line for PowerShell, Mac, Linux and Git Bash: git runs `deploy.sh` with its own bash, so `bash` need not be on the path. For another folder name, change `my-brain` in both places. It ends by printing the line that starts setup in each coding agent it finds. Stopped because git has no name or email: set them, then run the same line again; the clone step says the folder exists and the deploy goes on.
 
    The repo keeps the brain in `brain/`. `deploy.sh` moves it to the root of your clone in one commit, and renames `origin` to `upstream` with no upstream branch set. Your brain will hold company data, and the public repo must never be a place it can push to. `upstream` is only where new versions come from (§ Upgrade). A bare `git pull` or `git push` does nothing until you add a private remote (step 5).
 
