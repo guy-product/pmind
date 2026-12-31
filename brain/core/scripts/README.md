@@ -66,7 +66,7 @@ Short loaded files work better: LLM-written context files lowered task success a
 
 | Kind | Default budget | What |
 | --- | --- | --- |
-| Always loaded | 4000, as one total | the CLAUDE.md chain and its `@` imports (AGENTS.md), PERSONAL.md and COMPANY.md (unless Name is none) as `startup.py` shortens them to `.pm-brain/settings.md`, INDEX.md, each rules root's INDEX.md, `.claude/rules/` files with no `paths:` |
+| Always loaded | 4000, as one total | the CLAUDE.md chain and its `@` imports (AGENTS.md), PERSONAL.md and COMPANY.md (unless Name is none) as `startup.py` shortens them, INDEX.md, each rules root's INDEX.md, `.claude/rules/` files with no `paths:` |
 | Skill | 2500 each | each SKILL.md and `.claude/commands/*.md` |
 | Lessons | 1500 each | each lessons file |
 | Digest | 600 each | each call digest in `knowledge/users/voc/calls/` |

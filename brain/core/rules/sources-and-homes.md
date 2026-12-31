@@ -26,6 +26,7 @@ Two sources disagree: the one higher on this list carries more weight. This is t
 
 ## One home per fact
 
+- On drift, the canonical file is current truth; surface the conflict. The canonical file may itself be stale.
 | Concept | Canonical home |
 | --- | --- |
 | The one number the product steers by; open strategy conflicts | `knowledge/strategy.md` |
