@@ -1,19 +1,20 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How pmind moves data</title>
 <style>
-:root{--bg:#ffffff;--band:#f4f7f9;--ink:#0f1d26;--mute:#5a6b75;--edge:#0f1d26;--hot:#e8186b;
---input:#e8186b;--intake:#c25e00;--store:#2f4858;--transform:#1d62c9;--guard:#6b36c4;--output:#0a7d4f}
-:root.dark{--bg:#0c1820;--band:#13232d;--ink:#e6f0f4;--mute:#9db2bc;--edge:#e6f0f4;--store:#9fb8c6}
+:root{color-scheme:light;--bg:#ffffff;--band:#eceef1;--ink:#0b0d10;--mute:#4d5561;--edge:#0b0d10;--hot:#2563c4;--on:#ffffff;
+--input:#4d5561;--intake:#6b7584;--store:#14306b;--transform:#2563c4;--guard:#4a5f91;--output:#0b0d10}
+:root.dark{color-scheme:dark;--bg:#0f1217;--band:#1a1f27;--ink:#f3f5f8;--mute:#aab3c0;--edge:#c9ced6;--hot:#79c7ff;--on:#0b0d10;
+--input:#c9ced6;--intake:#929dac;--store:#4f86ea;--transform:#79c7ff;--guard:#8fa6d6;--output:#f3f5f8}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Segoe UI",Inter,system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px)}
 h1{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0;font-weight:650;letter-spacing:-.01em}
 .bar{display:flex;flex-wrap:wrap;gap:8px}
-.gh{font-size:15px;font-weight:650;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;background:var(--hot);color:#fff;text-decoration:none}
+.gh{font-size:15px;font-weight:650;display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;background:var(--hot);color:var(--on);text-decoration:none}
 .gh:hover{filter:brightness(1.1)}
 .gh:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .bar button{font-size:15px;font-family:inherit;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -30,14 +31,14 @@ h1{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0;font-weight:650;lette
 .n{position:relative;z-index:2;font-size:18px;font-family:inherit;padding:10px 18px;border-radius:24px;border:2px solid var(--c);background:var(--bg);color:var(--ink);cursor:pointer;line-height:1.2}
 .n:hover{background:color-mix(in srgb,var(--c) 12%,var(--bg))}
 .n:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.n.sel{background:var(--c);color:#fff}
+.n.sel{background:var(--c);color:var(--on)}
 .n.dim{color:color-mix(in srgb,var(--ink) 35%,var(--bg));border-color:color-mix(in srgb,var(--c) 25%,var(--bg))}
 #threads path{fill:none;stroke:var(--edge);stroke-opacity:calc(.05 + var(--w,0)*.4);stroke-width:calc(1px + var(--w,0)*6px)}
 #threads path.on{stroke:var(--hot);stroke-opacity:calc(.28 + var(--w,0)*.7);stroke-width:calc(1.5px + var(--w,0)*6.5px)}
 #threads path.back.on{stroke-dasharray:6 5}
 #threads path.hide{display:none}
-.step{position:absolute;z-index:3;display:none;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--hot);color:#fff;font:700 15px "Segoe UI",system-ui,sans-serif;place-items:center;box-shadow:0 0 0 3px var(--bg);pointer-events:none}.step.on{display:grid}
-aside ol.steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:s}aside ol.steps li{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:7px 0;font-size:16px}aside ol.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hot);color:#fff;font-size:14px}aside ol.steps em{display:block;font-style:normal;color:var(--mute);font-size:14px}
+.step{position:absolute;z-index:3;display:none;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--hot);color:var(--on);font:700 15px "Segoe UI",system-ui,sans-serif;place-items:center;box-shadow:0 0 0 3px var(--bg);pointer-events:none}.step.on{display:grid}
+aside ol.steps{margin:8px 0 0;padding:0;list-style:none;counter-reset:s}aside ol.steps li{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:7px 0;font-size:16px}aside ol.steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--hot);color:var(--on);font-size:14px}aside ol.steps em{display:block;font-style:normal;color:var(--mute);font-size:14px}
 aside{border-left:1px solid color-mix(in srgb,var(--ink) 12%,transparent);padding:4px 20px 24px}
 @media(min-width:1100px){aside{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}}
 @media(max-width:1099px){aside{border-left:0;border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}}
@@ -61,7 +62,7 @@ aside li em{font-style:normal;color:var(--mute);font-size:14px}
   <a class="gh" href="https://github.com/guy-product/pmind">pmind on GitHub</a>
   <button id="all" aria-pressed="true">Show every thread</button>
   <button id="clr">Clear</button>
-  <button id="dk" aria-pressed="false">Dark</button>
+  <button id="dk" aria-pressed="true">Dark</button>
  </div>
 </header>
 <div class="wrap">

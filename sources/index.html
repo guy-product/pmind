@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>pmind connects your sources</title><style>
+*{box-sizing:border-box}
+/* colors from the guy-product logo: navy, light blue, grey, black */
+:root{color-scheme:light;--b:#eceef1;--i:#0b0d10;--q:#4d5561;--c1:#4d5561;--c2:#14306b;--c3:#2563c4;--card:#ffffff;--hv:#dfe3e9;--s1:#4d5561;--s1t:#ffffff;--mem:#14306b;--mh:#1d4390;--m1:#14306b;--fb:#b4bdca;--f1:#79c7ff}
+:root.dark{color-scheme:dark;--b:#0f1217;--i:#f3f5f8;--q:#aab3c0;--c1:#c9ced6;--c2:#79c7ff;--c3:#79c7ff;--card:#232932;--hv:#323a46;--s1:#c9ced6;--s1t:#0b0d10;--mem:#1b3f8b;--mh:#2450ab;--m1:#2a5cc4;--fb:#4a6f96;--f1:#79c7ff}
+:root{--sf:color-mix(in srgb,var(--i) 8%,var(--b));--a:var(--c3)}
+body{margin:0;background:var(--b);color:var(--i);font:18px/1.35 "Segoe UI Variable Display","Segoe UI",Arial,sans-serif}
+main{position:relative;max-width:1560px;min-height:100vh;margin:auto;padding:26px 36px 28px;display:grid;grid-template-rows:auto 1fr}
+header{display:grid;grid-template-columns:1fr auto;gap:10px 40px;align-items:end;margin-bottom:20px}
+h1{font-size:clamp(30px,3.1vw,48px);line-height:1.08;margin:0;font-weight:700;letter-spacing:-.02em}
+#say{grid-column:1/-1;margin:0;font-size:21px;color:var(--q);min-height:1.4em}
+.n{font-size:22px;text-align:right}.n b{font-size:44px;line-height:1;color:var(--a)}
+.g{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) minmax(0,1.02fr);column-gap:92px}.g h2{margin:0 0 12px;font-size:26px}.g h2 span{display:block;font-size:17px;font-weight:400;color:var(--q)}
+canvas{position:absolute;inset:0;pointer-events:none}
+.col{display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative;z-index:1}
+button{all:unset;box-sizing:border-box;cursor:pointer;display:block}button:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+.s{display:grid;grid-template-columns:20px 160px 1fr;gap:10px;align-items:center;min-height:54px;padding:6px 14px;background:var(--sf);border-left:6px solid var(--c1);transition:opacity .2s}
+.s i{width:16px;height:16px;border:2px solid var(--c1);border-radius:50%;background:var(--c1)}.s b{font-size:19px}.s span{color:var(--q);font-size:16px;line-height:1.25}
+.s:hover{background:var(--hv)}.s.no i{background:none}.s.no b{text-decoration:line-through}.s.no{opacity:.5}
+.s.lit{background:var(--l1);box-shadow:inset 0 0 0 2px var(--c1)}.s.lit span{color:var(--i)}
+.f{flex:1;padding:8px 18px;border:2px solid color-mix(in srgb,var(--c3) 55%,var(--b));background:var(--b);min-height:96px;display:flex;flex-direction:column;justify-content:center;transition:opacity .2s}
+.f b{font-size:22px;line-height:1.15}.f span{font-size:17px;color:var(--q);margin-top:5px}
+.f:hover,.f.lit{background:var(--a);border-color:var(--a);color:var(--on)}.f:hover span,.f.lit span{color:var(--on)}
+.f.no{border-style:dashed;background:var(--b);border-color:var(--q);color:var(--q)}.f.no span{color:var(--q)}
+.dim{opacity:.28}.bar{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center}.bar button{border:2px solid var(--i);padding:9px 18px;font-weight:600}.bar button:hover{background:var(--i);color:var(--b)}.bar small{font-size:16px;color:var(--q)}
+@media(max-width:1000px){.g{grid-template-columns:1fr;gap:26px}canvas{display:none}.g h2{margin-top:10px}header{grid-template-columns:1fr}.n{text-align:left}main{padding:20px 16px}.s{grid-template-columns:22px 1fr}.s span{grid-column:2}}
+.h{flex:1;padding:10px 20px;background:var(--sf);border-left:6px solid var(--c2);display:flex;flex-direction:column;justify-content:center;transition:opacity .2s}
+.h b{font-size:22px}.h{position:relative}.h span{position:absolute;top:calc(50% + 13px);color:var(--q);font-size:17px;margin-top:3px}.h:hover{background:var(--hv)}
+.h.lit{background:var(--l2);box-shadow:inset 0 0 0 2px var(--c2)}.h.lit span{color:var(--i)}.g h2:nth-of-type(1){color:var(--c1)}.g h2:nth-of-type(2){color:var(--c2)}.g h2:nth-of-type(3){color:var(--c3)}#dk{margin-left:auto}.g{grid-template-columns:minmax(0,1.12fr) minmax(0,.8fr) minmax(0,1.02fr);column-gap:130px}@media(max-width:1000px){.g{grid-template-columns:1fr}}
+/* columns: grey sources, navy memory, light blue findings */
+.g h2:nth-of-type(n){color:var(--i)}
+.s{background:var(--card);border-left:0;padding-left:18px}.s:hover{background:var(--hv)}
+.s.lit{background:var(--s1);color:var(--s1t);box-shadow:none}.s.lit span{color:var(--s1t)}.s.lit i{background:var(--s1t);border-color:var(--s1t)}
+.h{background:var(--mem);border-left:0;color:#fff}.h span{color:#d5e6fa}.h:hover{background:var(--mh)}
+.h.lit{background:var(--m1);box-shadow:none}.h.lit span{color:#fff}
+.f{background:var(--card);border-color:var(--fb)}.f:hover,.f.lit{background:var(--f1);border-color:var(--f1);color:#0b0d10}.f:hover span,.f.lit span{color:#0b0d10}
+.f.no{background:transparent;border-color:var(--fb);color:var(--q)}.f.no span{color:var(--q)}
+.dim{opacity:.38}
+/* phone: each heading over its own boxes */
+@media(max-width:1000px){.g{gap:10px}.g h2{margin:16px 0 2px}.g h2:nth-of-type(1),#S{order:1}.g h2:nth-of-type(2),#H{order:2}.g h2:nth-of-type(3),#F{order:3}.s{align-content:center}.h{min-height:64px}.h span{position:static}}
+</style><script>try{if(localStorage.pmindSources!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}</script></head><body><main><canvas id="c"></canvas><header><h1>pmind connects your sources</h1><div class="n"><b id="n"></b> <span id="m"></span></div><p id="say" aria-live="polite"></p></header>
+<div><div class="g"><h2>1. Your sources<span>Kept word for word.</span></h2><h2>2. pmind's memory<span>Each fact is filed with its source.</span></h2><h2>3. Findings<span>Facts about the same thing meet.</span></h2>
+<div class="col" id="S"></div><div class="col" id="H"></div><div class="col" id="F"></div></div>
+<div class="bar"><button id="one">Only one source</button><button id="all">All sources</button><small>The findings are made up.</small><button id="dk"></button></div></div></main><script>
+const S=[["Customer calls"],["Internal meetings"],["Team chat"],["Tickets"],["Documents"],["Product data"],["Product code"],["Competitor sites"],["Public web"],["Your notes"]];
+const H=[["Meeting summaries"],["Stakeholders"],["Features"],["Decisions"],["KPIs and data"],["Market"]];
+// each fact: source: [text, where it is filed]
+const F=[["Customers give up at the export step",{0:["Three customers say export is slow",0],3:["Two export bugs are open",2],5:["Most failed sessions end at export",4],6:["Export runs one file at a time",2]},"export"],
+["Customers want single sign-on",{0:["Two customers asked for single sign-on",0],2:["Sales hears it in most deals",1],3:["There is no ticket for it",2],8:["Public reviews mention it too",5]},"single sign-on"],
+["A promise to a customer is about to slip",{0:["The audit log was promised for March",1],2:["The team moved it to April",2],3:["The audit log ticket has no owner",2]},"the audit log"],
+["A launch did not move its number",{2:["Support says people can't find saved views",2],4:["The PRD aimed for more weekly users",2],5:["Weekly use of saved views is flat",4]},"saved views"],
+["A decision no longer matches the data",{1:["The team chose to keep the old importer",3],5:["Most imports now fail",4],6:["The old importer is still the default",2],9:["You wrote: review this in June",3]},"the importer"],
+["A competitor shipped what your customers ask for",{0:["Two customers asked for bulk edit",0],4:["Bulk edit is not on the roadmap",3],7:["Bulk edit is in their changelog",5]},"bulk edit"]];
+const Q=matchMedia("(hover:none)").matches?"Tap a finding to trace it. Tap a source to turn it off.":"Hover over a box to trace it. Click a source to turn it off.",$=i=>document.getElementById(i),on=S.map(()=>true);let hov=null,pin=null;
+const ids=j=>Object.keys(F[j][1]),has=j=>ids(j).every(i=>on[i]);
+const P=F.flatMap((f,j)=>Object.entries(f[1]).map(([i,[t,h]])=>({s:+i,h,f:j}))); // every path: source, place, finding
+const make=(id,c,n)=>$(id).innerHTML=Array.from({length:n},(_,i)=>`<button class="${c}">${c==='s'?'<i></i>':''}<b></b><span></span></button>`).join('');make('S','s',10);make('H','h',6);make('F','f',6);
+const E={s:[...$('S').children],h:[...$('H').children],f:[...$('F').children]},se=E.s,fe=E.f,he=E.h;
+let raf=0;const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+const pl=(n,w)=>n+' '+w+(n===1?'':'s'),uniq=a=>new Set(a).size;
+function draw(){const h=hov||pin,mine=h?P.filter(p=>p[h[0]]===h[1]&&on[p.s]):[],T=h&&h[0]==='f'?h[1]:-1;
+ for(const t of 'shf')E[t].forEach((e,i)=>{const l=mine.some(p=>p[t]===i),me=h&&h[0]===t&&h[1]===i;e.classList.toggle('lit',l&&!(t==='s'&&!on[i])&&(t!=='f'||has(i)));e.classList.toggle('dim',!!h&&!l&&!me);
+  const[b,sp]=[e.querySelector('b'),e.querySelector('span')];
+  if(t==='s'){e.classList.toggle('no',!on[i]);e.setAttribute('aria-pressed',on[i]);b.textContent=S[i][0];sp.textContent=T>=0&&F[T][1][i]?F[T][1][i][0]:'';if(T>=0&&F[T][1][i])e.classList.remove('dim')}
+  if(t==='h'){const n=T>=0?mine.filter(p=>p.h===i).length:0;b.textContent=H[i][0];sp.textContent=n?pl(n,'fact')+' about '+F[T][2]:''}
+  if(t==='f'){const k=has(i);e.classList.toggle('no',!k);b.textContent=k?F[i][0]:'Not found';sp.textContent=k?'From '+ids(i).length+' sources':'Missing: '+ids(i).filter(q=>!on[q]).map(q=>S[q][0].toLowerCase()).join(', ')}});
+ const a=on.filter(Boolean).length,n=F.filter((_,j)=>has(j)).length;$('n').textContent=n;$('m').textContent=(n===1?'finding':'findings')+' from '+pl(a,'source');
+ $('say').textContent=!h?Q:h[0]==='f'?(has(T)?'It takes '+ids(T).length+' sources to see this.':'There are too few facts to see this.'):h[0]==='s'?(on[h[1]]?(n=>pl(n,'finding')+(n===1?' needs':' need')+' this source.')(uniq(mine.map(p=>p.f))):'Click to turn '+S[h[1]][0].toLowerCase()+' back on.'):'It holds facts from '+pl(uniq(mine.map(p=>p.s)),'source')+' for '+pl(uniq(mine.map(p=>p.f)),'finding')+'.';kick()}
+for(const t of 'shf')E[t].forEach((e,k)=>{e.onmouseenter=()=>{hov=[t,k];draw()};e.onmouseleave=e.onblur=()=>{hov=null;draw()};e.onfocus=()=>{if(e.matches(':focus-visible')){hov=[t,k];draw()}};e.onclick=v=>{v.stopPropagation();if(t==='s')on[k]=!on[k];else pin=pin&&pin[0]===t&&pin[1]===k?null:[t,k];draw()}});
+$('one').onclick=v=>{v.stopPropagation();const k=on.filter(Boolean).length===1?(on.indexOf(true)+1)%S.length:0;on.forEach((_,i)=>on[i]=i===k);pin=null;draw()};$('all').onclick=v=>{v.stopPropagation();on.fill(true);draw()};
+document.onclick=()=>{pin=null;draw()};document.onkeydown=v=>{if(v.key==='Escape'){pin=null;draw()}};
+const c=$('c'),x=c.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const bz=(p,t)=>{const u=1-t;return[0,1].map(k=>u*u*u*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t*t*t*p[3][k])};
+// one line per pair of boxes, spread along each edge so lines do not pile up
+const L=[];for(const[a,b]of['sh','hf'])for(const p of P){let l=L.find(l=>l.a===a&&l.i===p[a]&&l.b===b&&l.j===p[b]);if(!l)L.push(l={a,b,i:p[a],j:p[b],ps:[]});l.ps.push(p)}
+for(const l of L){const o=L.filter(m=>m.a===l.a&&m.i===l.i).sort((m,n)=>m.j-n.j),q=L.filter(m=>m.b===l.b&&m.j===l.j).sort((m,n)=>m.i-n.i);l.u=(o.indexOf(l)+1)/(o.length+1);l.v=(q.indexOf(l)+1)/(q.length+1)}
+function frame(T){const m=c.parentNode.getBoundingClientRect(),r=devicePixelRatio||1;if(c.width!==Math.round(m.width*r)||c.height!==Math.round(m.height*r)){c.width=Math.round(m.width*r);c.height=Math.round(m.height*r);c.style.width=m.width+'px';c.style.height=m.height+'px'}
+ x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,m.width,m.height);const h=hov||pin,t=still?0:T/1000;
+ L.forEach((l,k)=>{const A=E[l.a][l.i].getBoundingClientRect(),B=E[l.b][l.j].getBoundingClientRect(),X=A.right-m.left,Z=B.left-m.left,y=A.top+A.height*l.u-m.top,w=B.top+B.height*l.v-m.top,d=(Z-X)*.5,p=[[X,y],[X+d,y],[Z-d,w],[Z,w]];
+  const live=l.ps.filter(q=>on[q.s]&&(l.a==='s'||has(q.f))),hot=h&&live.some(q=>q[h[0]]===h[1]),off=!live.length;
+  x.strokeStyle=x.fillStyle=hot?(l.a==='s'?col[0]:col[1]):col[2];x.globalAlpha=off?.06:hot?1:h?.14:.42;x.lineWidth=hot?4:2;x.beginPath();x.moveTo(...p[0]);x.bezierCurveTo(...p[1],...p[2],...p[3]);x.stroke();if(off||!hot)return;
+  for(let n=0;n<3;n++){const q=bz(p,(t*.3+n/3+k*.137)%1);x.globalAlpha=hot?1:h?.13:.95;x.beginPath();x.arc(q[0],q[1],hot?5.5:3.8,0,7);x.fill()}});x.globalAlpha=1;raf=h&&!still?requestAnimationFrame(frame):0}
+const root=document.documentElement;let col;function theme(){const g=getComputedStyle(root);col=['--c1','--c3','--i'].map(v=>g.getPropertyValue(v).trim());$('dk').textContent=root.classList.contains('dark')?'Light mode':'Dark mode';kick()}
+$('dk').onclick=v=>{v.stopPropagation();const d=root.classList.toggle('dark');try{localStorage.pmindSources=d?'dark':'light'}catch(e){}theme()};theme();
+draw();addEventListener('resize',kick);document.fonts.ready.then(kick);
+</script></body></html>
