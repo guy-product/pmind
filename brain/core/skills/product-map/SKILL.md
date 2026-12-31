@@ -31,8 +31,9 @@ Two things, both read from the code: a map of what the product can do today, and
 
 1. Read this skill's rules folder and lessons file ([`../_learn.md`](../_learn.md) § Where a skill's files live; no row: `lessons.md` next to this file)
 2. Find the repo: one the owner names in the ask, else the Code repo row, else a `code` label in `local/folders.md`. With `Name: none` under § Company, skip the row. None: ask for the path in one line and stop. A URL or a Code host tool with no local clone: ask for a clone, since the cite check needs one
-3. Several repos: one map section per repo, one `log` and `check` run each
-4. Pick the job: no map yet: A first. "Can it do X": B. A day, a week or the due read: C
+3. Access: one `git -C <repo> show --stat HEAD`, alone in its command. Refused because the repo is outside the session's folders: ask the owner to type `/add-dir <repo>`, or for every session, scheduled runs included, to add the path to `permissions.additionalDirectories` in `.claude/settings.local.json`. Never get around the refusal. Without access, read what you can and say which lines have no diff behind them
+4. Several repos: one map section per repo, one `log` and `check` run each
+5. Pick the job: no map yet: A first. "Can it do X": B. A day, a week or the due read: C
 
 ## A. Build or refresh the map
 

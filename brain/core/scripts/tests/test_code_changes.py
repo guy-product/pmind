@@ -6,7 +6,7 @@ import contextlib, io, json, os, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 
 import code_changes as C  # noqa: E402
 from _fixture import rmtree  # noqa: E402  (also turns this user's git settings off)
@@ -36,7 +36,7 @@ class CodeChangesTest(unittest.TestCase):
                 p.unlink()
             else:
                 p.parent.mkdir(parents=True, exist_ok=True)
-                p.write_text(body, encoding="utf-8", newline="\n")
+                p.write_bytes(body.encode("utf-8"))
         self.git("add", "-A")
         self.git("commit", "-q", "-m", subject, day=day)
         return self.git("rev-parse", "HEAD")

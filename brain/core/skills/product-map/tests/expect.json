@@ -10,6 +10,7 @@
   ],
   "path_ok": [
     "knowledge/product/product-map.md",
+    ".claude/settings.local.json",
     "local/folders.md"
   ]
 }
