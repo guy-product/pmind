@@ -2,7 +2,7 @@
 
 Versions, newest first. Before `git pull --no-rebase -X subtree=brain upstream main`, read the entries newer than your brain's `core/VERSION`. Each entry says what changed for the owner, and any step the owner must take.
 
-## Unreleased
+## 0.1.3 (2026-12-31)
 
 - pmind installs for Codex, Cursor, Copilot, Gemini CLI and OpenCode too, with one command for PowerShell, Mac and Linux ([install.md](install.md) § Installing). It has not been run in those agents yet
 - Those agents find every skill and command in `.agents/skills/`. In Codex, type `$start`, and trust the startup hook in `/hooks`. Step, only if you added a skill or command of your own: run `py -3 core/scripts/skill_stubs.py` (`python3` on Mac and Linux)
